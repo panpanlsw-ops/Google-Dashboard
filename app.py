@@ -1003,13 +1003,14 @@ with tab3:
         _lab = ("&nbsp;&nbsp;&nbsp;&nbsp;" + _l) if _i else _l
         reg_body += sr(_lab, sg(_ns), _b, _k)
     reg_body += sr("📊 Total Google Spend", tot, "#1f2937;color:#fff", "__total__")
-    reg_html = ('<div style="font-size:13px;font-weight:700;margin:2px 0 6px;">By Region</div>'
-        '<div style="overflow-x:auto;margin-bottom:16px;"><table><thead><tr>'
+    reg_html = ('<div style="display:flex;gap:6px;margin:2px 0 10px;">'
+        '<button class="vb on" id="vb_c" onclick="sv(\'c\')">By Campaign</button>'
+        '<button class="vb" id="vb_r" onclick="sv(\'r\')">By Region</button></div>'
+        '<div id="regwrap" style="display:none;overflow-x:auto;margin-bottom:16px;"><table><thead><tr>'
         '<th style="text-align:left;color:#fff;min-width:160px;">Region</th>'
         '<th>Clicks</th><th>Cost</th><th>Conv.</th><th>Cost/Conv</th><th>Leads</th><th>Apt</th>'
         '<th>Customers</th><th>Sales</th><th>ROI</th><th>Apt/Lead</th><th>Order/Apt</th>'
-        '</tr></thead><tbody>' + reg_body + '</tbody></table></div>'
-        '<div style="font-size:13px;font-weight:700;margin:2px 0 6px;">By Campaign</div>')
+        '</tr></thead><tbody>' + reg_body + '</tbody></table></div>')
 
     tbody = sr("📊 Total",tot,"#1f2937;color:#fff","__total__")
     tbody += "".join(dr(r,"#fefce8" if i%5==1 else "") for i,r in enumerate(rows))
@@ -1030,9 +1031,11 @@ tr.sel td{background:#dbeafe!important;}
 .mt{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;}
 .mb{font-size:11px;padding:3px 9px;border-radius:6px;border:0.5px solid #e5e7eb;cursor:pointer;background:#fff;color:#6b7280;}
 .mb.on{background:#111827;color:#fff;}
+.vb{font-size:12px;padding:5px 14px;border-radius:6px;border:0.5px solid #d1d5db;cursor:pointer;background:#fff;color:#374151;}
+.vb.on{background:#111827;color:#fff;border-color:#111827;}
 </style>
 """ + reg_html + """
-<div style="overflow-x:auto;">
+<div id="campwrap" style="overflow-x:auto;">
 <table>
 <thead><tr>
 <th style="text-align:left;color:#fff;min-width:160px;">Campaign</th>
@@ -1074,6 +1077,14 @@ function sel(row,key){
   else{document.querySelectorAll('tr').forEach(function(r){r.classList.remove('sel');});row.classList.add('sel');sk=key;}
   document.getElementById('ctitle').textContent=(sk==='__total__'?'📊 Total':key)+' — Trend';
   draw();
+}
+function sv(v){
+  document.getElementById('campwrap').style.display=(v==='c'?'block':'none');
+  document.getElementById('regwrap').style.display=(v==='r'?'block':'none');
+  document.getElementById('vb_c').classList.toggle('on',v==='c');
+  document.getElementById('vb_r').classList.toggle('on',v==='r');
+  sk='__total__';document.querySelectorAll('tr').forEach(function(r){r.classList.remove('sel');});
+  document.getElementById('ctitle').textContent='📊 Total — Trend';draw();
 }
 function sm(m,btn){cm=m;document.querySelectorAll('.mb').forEach(function(b){b.classList.remove('on');});btn.classList.add('on');draw();}
 function draw(){
