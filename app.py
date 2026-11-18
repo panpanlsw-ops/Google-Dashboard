@@ -880,15 +880,20 @@ with tab3:
     # ── Region grouping (same as the June report). Edit here if campaigns change. ──
     def region_of(n):
         l = n.lower()
-        if "demand gen" in l or "vrc" in l: return "Other"
+        if "demand gen" in l or "vrc" in l:
+            if "san diego" in l: return "San Diego"
+            if any(k in l for k in ["phoenix","austin","las vegas"]): return "Emerging Markets"
+            if "bay area" in l: return "NorCal"
+            return "Other"
         if "pmax" in l or "performance max" in l: return "PMAX"
         if "brand" in l: return "Brand"
         if "rlsa" in l: return "RLSA"
         if "competitors" in l: return "Competitors"
-        if any(k in l for k in ["inland empire","orange county","pasadena","ventura county"]): return "LA"
+        if "commercial" in l: return "Commercial"
+        if any(k in l for k in ["inland empire","orange county","pasadena","ventura county","ie - palm springs"]): return "LA"
         if "san diego" in l: return "San Diego"
-        if any(k in l for k in ["bay area","central coast","fresno","sacramento"]): return "NorCal"
-        if any(k in l for k in ["arizona","austin","tucson","las vegas"]): return "Emerging Markets"
+        if any(k in l for k in ["bay area","central coast","fresno","sacramento","bakersfield"]): return "NorCal"
+        if any(k in l for k in ["arizona","austin","tucson","las vegas","san antonio","utah"]): return "Emerging Markets"
         return "Other"
     reg_n = {}
     for n in active:
@@ -901,7 +906,8 @@ with tab3:
         ("NorCal",           rn("NorCal"),                               "#EFF6FF", "__r_nor__",  False),
         ("Emerging Markets", rn("Emerging Markets"),                     "#EFF6FF", "__r_em__",   False),
         ("Competitors",      rn("Competitors"),                          "#EFF6FF", "__r_comp__", False),
-        ("Total Paid Search",rn("LA","San Diego","NorCal","Emerging Markets","Competitors"), "#F0FDF4", "__r_ps__", False),
+        ("Commercial",       rn("Commercial"),                           "#EFF6FF", "__r_comm__", False),
+        ("Total Paid Search",rn("LA","San Diego","NorCal","Emerging Markets","Competitors","Commercial"), "#F0FDF4", "__r_ps__", False),
         ("Brand",            rn("Brand"),                                "#FEFCE8", "__r_brand__",False),
         ("PMAX",             rn("PMAX"),                                 "#EFF6FF", "__r_pmax__", False),
         ("RLSA",             rn("RLSA"),                                 "#EFF6FF", "__r_rlsa__", False),
