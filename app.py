@@ -877,6 +877,38 @@ with tab3:
     snb_n  = [r["name"] for r in rows if not isPmax(r["name"]) and not isBrand(r["name"])]
     tot = sg(active); pmax = sg(pmax_n); srch = sg(srch_n); snb = sg(snb_n)
 
+    # ── Region grouping (same as the June report). Edit here if campaigns change. ──
+    def region_of(n):
+        l = n.lower()
+        if "demand gen" in l or "vrc" in l: return "Other"
+        if "pmax" in l or "performance max" in l: return "PMAX"
+        if "brand" in l: return "Brand"
+        if "rlsa" in l: return "RLSA"
+        if "competitors" in l: return "Competitors"
+        if any(k in l for k in ["inland empire","orange county","pasadena","ventura county"]): return "LA"
+        if "san diego" in l: return "San Diego"
+        if any(k in l for k in ["bay area","central coast","fresno","sacramento"]): return "NorCal"
+        if any(k in l for k in ["arizona","austin","tucson","las vegas"]): return "Emerging Markets"
+        return "Other"
+    reg_n = {}
+    for n in active:
+        reg_n.setdefault(region_of(n), []).append(n)
+    def rn(*keys): return [n for k in keys for n in reg_n.get(k, [])]
+    reg_groups = [  # (label, campaign names, background, trend key, indent)
+        ("LA",               rn("LA"),                                   "#F8FAFC", "__r_la__",   True),
+        ("San Diego",        rn("San Diego"),                            "#F8FAFC", "__r_sd__",   True),
+        ("SoCal (LA + San Diego)", rn("LA","San Diego"),                 "#EFF6FF", "__r_socal__",False),
+        ("NorCal",           rn("NorCal"),                               "#EFF6FF", "__r_nor__",  False),
+        ("Emerging Markets", rn("Emerging Markets"),                     "#EFF6FF", "__r_em__",   False),
+        ("Competitors",      rn("Competitors"),                          "#EFF6FF", "__r_comp__", False),
+        ("Total Paid Search",rn("LA","San Diego","NorCal","Emerging Markets","Competitors"), "#F0FDF4", "__r_ps__", False),
+        ("Brand",            rn("Brand"),                                "#FEFCE8", "__r_brand__",False),
+        ("PMAX",             rn("PMAX"),                                 "#EFF6FF", "__r_pmax__", False),
+        ("RLSA",             rn("RLSA"),                                 "#EFF6FF", "__r_rlsa__", False),
+    ]
+    if reg_n.get("Other"):
+        reg_groups.append(("Other / unassigned", rn("Other"), "#FEF2F2", "__r_other__", False))
+
     # Build trend data for chart
     def trend(names_or_name, field):
         ty_v, ly_v = [], []
@@ -908,6 +940,8 @@ with tab3:
 
     all_trends = {"__total__": build(active), "__srch__": build(srch_n), "__snb__": build(snb_n)}
     if pmax_n: all_trends["__pmax__"] = build(pmax_n)
+    for _l,_ns,_b,_k,_i in reg_groups:
+        if _ns: all_trends[_k] = build(_ns)
     for c in camp_data:
         if c["name"] in active:
             all_trends[c["name"]] = build(c["name"])
@@ -963,6 +997,20 @@ with tab3:
             f'<td style="{ts}">{f2(r["oa"])}%</td>'
             f'</tr>')
 
+    reg_body = ""
+    for _l,_ns,_b,_k,_i in reg_groups:
+        if not _ns: continue
+        _lab = ("&nbsp;&nbsp;&nbsp;&nbsp;" + _l) if _i else _l
+        reg_body += sr(_lab, sg(_ns), _b, _k)
+    reg_body += sr("📊 Total Google Spend", tot, "#1f2937;color:#fff", "__total__")
+    reg_html = ('<div style="font-size:13px;font-weight:700;margin:2px 0 6px;">By Region</div>'
+        '<div style="overflow-x:auto;margin-bottom:16px;"><table><thead><tr>'
+        '<th style="text-align:left;color:#fff;min-width:160px;">Region</th>'
+        '<th>Clicks</th><th>Cost</th><th>Conv.</th><th>Cost/Conv</th><th>Leads</th><th>Apt</th>'
+        '<th>Customers</th><th>Sales</th><th>ROI</th><th>Apt/Lead</th><th>Order/Apt</th>'
+        '</tr></thead><tbody>' + reg_body + '</tbody></table></div>'
+        '<div style="font-size:13px;font-weight:700;margin:2px 0 6px;">By Campaign</div>')
+
     tbody = sr("📊 Total",tot,"#1f2937;color:#fff","__total__")
     tbody += "".join(dr(r,"#fefce8" if i%5==1 else "") for i,r in enumerate(rows))
     tfoot = ""
@@ -983,6 +1031,7 @@ tr.sel td{background:#dbeafe!important;}
 .mb{font-size:11px;padding:3px 9px;border-radius:6px;border:0.5px solid #e5e7eb;cursor:pointer;background:#fff;color:#6b7280;}
 .mb.on{background:#111827;color:#fff;}
 </style>
+""" + reg_html + """
 <div style="overflow-x:auto;">
 <table>
 <thead><tr>
@@ -1039,7 +1088,7 @@ function draw(){
 draw();
 </script>"""
 
-    st.components.v1.html(html_part1 + chart_data + html_part2, height=len(rows)*34+600, scrolling=False)
+    st.components.v1.html(html_part1 + chart_data + html_part2, height=len(rows)*34+len(reg_groups)*34+700, scrolling=False)
 
 # ══════════════════════════════════════════════════════════════════════════════
 # TAB 4 — Territory Comparison (Google vs Bing split bar design)
