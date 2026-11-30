@@ -411,7 +411,7 @@ def get_regional_data(from_year=None, from_month=None, to_year=None, to_month=No
             if v and v != "nan": offices[name][f] = v
 
     # Calculate totals for % computation (used when sheet lacks % columns)
-    total_nl    = sum(d["nl"]    for d in offices.values()) or 1
+    total_ul    = sum(d["ul"]    for d in offices.values()) or 1
     total_sales = sum(d["sales"] for d in offices.values()) or 1
 
     result = []
@@ -420,11 +420,15 @@ def get_regional_data(from_year=None, from_month=None, to_year=None, to_month=No
         apt   = d["apt"]
         cust  = d["cust"]
         sales = d["sales"]
-        lp = d["leads_pct"] or f"{nl/total_nl*100:.2f}%"
-        sp = d["sales_pct"] or f"{sales/total_sales*100:.2f}%"
-        al = d["apt_leads"] or (f"{apt/nl*100:.2f}%" if nl else "0%")
-        oa = d["order_apt"] or (f"{cust/apt*100:.2f}%" if apt else "0%")
-        ol = d["order_leads"] or (f"{cust/nl*100:.2f}%" if nl else "0%")
+        # Always calculated from the selected date range, on UNIQUE leads (same basis as the
+        # KPI cards and the sheet's Apt/Leads), so the numbers are right for any range and
+        # stay consistent with or without the Exclude Brand checkbox.
+        ul_ = d["ul"]
+        lp = f"{ul_/total_ul*100:.2f}%"
+        sp = f"{sales/total_sales*100:.2f}%"
+        al = f"{apt/ul_*100:.2f}%"  if ul_ else "0%"
+        oa = f"{cust/apt*100:.2f}%" if apt  else "0%"
+        ol = f"{cust/ul_*100:.2f}%" if ul_  else "0%"
         result.append(dict(
             name=name,
             ul=int(d["ul"]), nl=int(nl), apt=int(apt),

@@ -658,9 +658,7 @@ with tab2:
             try:
                 s = str(val).replace("%","").strip()
                 f = float(s)
-                if f < 1:  # decimal form like 0.277 → 27.7%
-                    return f"{f*100:.2f}%"
-                return f"{f:.2f}%"
+                return f"{f:.2f}%"   # values are already in percent (0.62 means 0.62%)
             except:
                 return "0.00%"
         lp_str = fix_pct_val(o.get("leads_pct","0"))
