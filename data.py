@@ -294,7 +294,7 @@ def get_roi_data(campaign: str, start_date: date, end_date: date) -> dict:
 
 # ── Tab 2: Regional Offices ───────────────────────────────────────────────────
 
-def get_regional_detail(from_year=None, from_month=None, to_year=None, to_month=None) -> dict:
+def get_regional_detail(from_year=None, from_month=None, to_year=None, to_month=None, exclude_brand=False) -> dict:
     """Reads campaign breakdown per regional office from Tab2_Regional_Detail, filtered by date range."""
     try:
         df = _read_sheet("Tab2_Regional_Detail", header_row=0)
@@ -306,6 +306,8 @@ def get_regional_detail(from_year=None, from_month=None, to_year=None, to_month=
         df["region"]   = df["region"].astype(str).str.replace("–","-").str.strip()
         df["campaign"] = df["campaign"].astype(str).str.replace("–","-").str.strip()
         df = _apply_campaign_renames(df)
+        if exclude_brand:
+            df = df[~df["campaign"].astype(str).str.contains("brand", case=False, na=False)]
 
         MONTH_MAP = {"Jan":1,"Feb":2,"Mar":3,"Apr":4,"May":5,"Jun":6,
                      "Jul":7,"Aug":8,"Sep":9,"Oct":10,"Nov":11,"Dec":12,
@@ -351,8 +353,9 @@ def get_regional_detail(from_year=None, from_month=None, to_year=None, to_month=
         return {}
 
 @st.cache_data(ttl=300)
-def get_regional_data(from_year=None, from_month=None, to_year=None, to_month=None) -> list:
-    df = _read_sheet("Tab2_Regional", header_row=0).copy()
+def get_regional_data(from_year=None, from_month=None, to_year=None, to_month=None, exclude_brand=False) -> list:
+    # With "exclude brand" the numbers come from the campaign-level sheet so Brand rows can be dropped
+    df = _read_sheet("Tab2_Regional_Detail" if exclude_brand else "Tab2_Regional", header_row=0).copy()
     # Bing Tab2_Regional columns: Regional Office, Year, Month, Campaign,
     # Unique Leads, New Leads, Appointments, Quote, Customers, Sales Amount,
     # NL Customers, NL Sales (no % columns in this sheet)
@@ -373,6 +376,8 @@ def get_regional_data(from_year=None, from_month=None, to_year=None, to_month=No
             df[col] = pd.NA
     df = df.dropna(subset=["name"])
     df = df[~df["name"].astype(str).str.contains("row|update|office|regional|add new", case=False, na=False)]
+    if exclude_brand and "campaign" in df.columns:
+        df = df[~df["campaign"].astype(str).str.contains("brand", case=False, na=False)]
 
     MONTH_MAP = {"Jan":1,"Feb":2,"Mar":3,"Apr":4,"May":5,"Jun":6,
                  "Jul":7,"Aug":8,"Sep":9,"Oct":10,"Nov":11,"Dec":12,
