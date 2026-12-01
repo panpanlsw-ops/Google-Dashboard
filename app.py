@@ -52,24 +52,146 @@ CAMP_SHORT = {
 }
 def short(name): return CAMP_SHORT.get(name, name)
 
-st.markdown("""
+# ── Design tokens (LifeSource Dashboard design system) ────────────────────────
+T = dict(
+    brand="#0F6B3F", brand_strong="#0B4F2E", brand_soft="#E6F2EB", accent="#C41E2A",
+    ink="#16231C", muted="#55655C", subtle="#627168",
+    canvas="#F4F6F4", surface="#FFFFFF", sunken="#F8FAF8", border="#E2E8E4",
+    ty="#0F6B3F", ly="#A9CDB9", pace="#5FAE84", target="#A15C00",
+    google="#2B63B0", bing="#E08A1E", bing_text="#9A5508",
+    pos="#0F7A47", pos_soft="#E3F3EA", neg="#B3261E", neg_soft="#FCE8E6",
+    warn="#A15C00", warn_soft="#FDF1DC",
+)
+CHART_COLORS = ["#0F6B3F","#2B63B0","#E08A1E","#7A4FB5","#1A9AA0","#C2577F","#8C6D1F","#5FAE84",
+                "#B8C2BC","#B8C2BC","#B8C2BC","#B8C2BC","#B8C2BC","#B8C2BC","#B8C2BC","#B8C2BC"]
+FONT_LINK = '<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">'
+
+# Base styles for the HTML blocks rendered inside components.html iframes
+IFRAME_CSS = FONT_LINK + f"""
 <style>
-    .metric-card { background:#ffffff; border:0.5px solid #e5e7eb; border-radius:10px; overflow:hidden; min-height:160px; margin-bottom:4px; }
-    .metric-accent { height:3px; }
-    .accent-blue { background:#378ADD; }
-    .accent-teal { background:#1D9E75; }
-    .metric-body { padding:10px 12px; }
-    .metric-label { font-size:10px; color:#6b7280; margin:0 0 3px; text-transform:uppercase; letter-spacing:0.05em; }
-    .metric-value { font-size:22px; font-weight:600; color:#111827; margin:0; line-height:1.1; }
-    .metric-sub { font-size:10px; color:#9ca3af; margin:3px 0 0; }
-    .pace-row { font-size:10px; color:#185FA5; margin-top:6px; padding-top:6px; border-top:0.5px solid #e5e7eb; }
-    .pace-projected { font-weight:600; }
-    .badge-row { display:flex; gap:6px; margin-top:6px; flex-wrap:wrap; }
-    .badge { font-size:12px; padding:3px 9px; border-radius:20px; font-weight:600; white-space:nowrap; }
-    .badge-mtd { background:#EFF6FF; color:#1e40af; }
-    .badge-full { background:#F0FDF4; color:#166534; }
-    .badge-budget { background:#FDF4FF; color:#6b21a8; }
-    div[data-testid="stHorizontalBlock"] { gap:8px; }
+  html,body{{margin:0;padding:0;background:transparent;font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;color:{T['ink']};
+    -webkit-font-smoothing:antialiased;}}
+  .num{{font-variant-numeric:tabular-nums;}}
+  .panel{{background:{T['surface']};border:1px solid {T['border']};border-radius:12px;padding:16px;
+    box-shadow:0 1px 2px rgba(22,35,28,.05),0 1px 3px rgba(22,35,28,.04);}}
+  .panel-title{{font-size:11px;font-weight:600;color:{T['muted']};text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;}}
+  .legend{{display:flex;gap:14px;font-size:12px;color:{T['muted']};}}
+  .legend i{{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px;}}
+  .chip{{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap;font-variant-numeric:tabular-nums;}}
+  .chip.up{{background:{T['pos_soft']};color:{T['pos']};}}
+  .chip.down{{background:{T['neg_soft']};color:{T['neg']};}}
+  .chip.flat{{background:{T['sunken']};color:{T['muted']};}}
+  table.dt{{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums;}}
+  table.dt thead th{{position:sticky;top:0;background:{T['sunken']};color:{T['muted']};font-size:11px;font-weight:600;
+    text-transform:uppercase;letter-spacing:.05em;text-align:right;padding:10px 12px;border-bottom:1px solid {T['border']};}}
+  table.dt thead th:first-child{{text-align:left;}}
+  table.dt td{{padding:9px 12px;border-bottom:1px solid {T['border']};text-align:right;color:{T['ink']};}}
+  table.dt td:first-child{{text-align:left;font-weight:500;}}
+  table.dt tbody tr:hover td{{background:{T['sunken']};}}
+  table.dt tr.total td{{background:{T['brand_soft']};font-weight:700;color:{T['brand_strong']};border-bottom:none;}}
+</style>
+"""
+# Chart.js defaults shared by every chart
+CHARTJS = f"""<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+Chart.defaults.font.family="'Inter',system-ui,sans-serif";
+Chart.defaults.font.size=11;
+Chart.defaults.color="{T['subtle']}";
+Chart.defaults.plugins.tooltip.backgroundColor="{T['ink']}";
+Chart.defaults.plugins.tooltip.padding=10;
+Chart.defaults.plugins.tooltip.cornerRadius=8;
+Chart.defaults.plugins.tooltip.titleFont={{weight:'600'}};
+</script>"""
+
+def delta_chip(ty, ly, label="vs LY"):
+    """▲/▼ % chip comparing ty to ly. Colour plus arrow, never colour alone."""
+    try:
+        ty, ly = float(ty), float(ly)
+    except Exception:
+        return ""
+    if not ly:
+        return ""
+    pct = (ty - ly) / ly * 100
+    if abs(pct) < 0.5:
+        return f'<span class="chip flat">● 0% {label}</span>'
+    cls, arrow = ("up", "▲") if pct > 0 else ("down", "▼")
+    return f'<span class="chip {cls}">{arrow} {abs(pct):.0f}% {label}</span>'
+
+st.markdown(FONT_LINK + f"""
+<style>
+    html, body, [class*="css"], .stApp, .stMarkdown, button, input, select, textarea {{
+        font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif !important; }}
+    .stApp {{ background:{T['canvas']}; }}
+    #MainMenu, footer, [data-testid="stDecoration"] {{ visibility:hidden; height:0; }}
+    [data-testid="stHeader"] {{ background:transparent; }}
+    .block-container {{ padding-top:3.2rem; padding-bottom:3rem; max-width:1480px; }}
+    h1, h2, h3 {{ color:{T['ink']}; letter-spacing:-0.01em; }}
+    h3 {{ font-size:16px !important; font-weight:600 !important; margin:8px 0 4px !important; }}
+
+    /* Header */
+    .ls-header {{ display:flex; align-items:center; justify-content:space-between; gap:16px;
+        background:{T['surface']}; border:1px solid {T['border']}; border-radius:12px;
+        padding:14px 20px; margin-bottom:8px; box-shadow:0 1px 2px rgba(22,35,28,.05);
+        border-bottom:3px solid {T['accent']}; }}
+    .ls-header .left {{ display:flex; align-items:center; gap:18px; }}
+    .ls-header img {{ height:44px; }}
+    .ls-header .divider {{ width:1px; height:36px; background:{T['border']}; }}
+    .ls-title {{ font-size:22px; font-weight:700; color:{T['ink']}; line-height:1.15; margin:0; }}
+    .ls-sub {{ font-size:12px; color:{T['muted']}; margin-top:2px; }}
+    .ls-date {{ font-size:12px; font-weight:600; color:{T['brand_strong']}; background:{T['brand_soft']};
+        padding:6px 12px; border-radius:999px; white-space:nowrap; }}
+
+    /* Tabs */
+    .stTabs [data-baseweb="tab-list"] {{ gap:4px; border-bottom:1px solid {T['border']}; }}
+    .stTabs [data-baseweb="tab"] {{ height:44px; padding:0 16px; font-weight:500; color:{T['muted']}; }}
+    .stTabs [aria-selected="true"] {{ color:{T['brand']} !important; font-weight:600; }}
+    .stTabs [data-baseweb="tab-highlight"] {{ background:{T['brand']}; height:3px; }}
+
+    /* Inputs */
+    [data-baseweb="select"] > div {{ border-radius:8px; border-color:{T['border']}; background:{T['surface']}; }}
+    .stSelectbox label, .stCheckbox label p {{ font-size:12px !important; color:{T['muted']} !important; font-weight:500; }}
+
+    /* Section heading */
+    .ls-section {{ display:flex; align-items:baseline; justify-content:space-between; margin:28px 0 12px; }}
+    .ls-section .t {{ margin:0; font-size:17px !important; font-weight:600; color:{T['ink']}; letter-spacing:-0.01em; }}
+    .ls-section span {{ font-size:12px; color:{T['subtle']}; }}
+
+    /* KPI cards */
+    .metric-card {{ background:{T['surface']}; border:1px solid {T['border']}; border-radius:12px;
+        min-height:206px; padding:16px; margin-bottom:4px; display:flex; flex-direction:column;
+        box-shadow:0 1px 2px rgba(22,35,28,.05),0 1px 3px rgba(22,35,28,.04); }}
+    .metric-label {{ font-size:11px; font-weight:600; color:{T['muted']}; text-transform:uppercase; letter-spacing:.06em; margin:0 0 6px; }}
+    .metric-value {{ font-size:28px; font-weight:700; color:{T['ink']}; margin:0; line-height:1.1; font-variant-numeric:tabular-nums; }}
+    .metric-sub {{ font-size:12px; color:{T['subtle']}; margin:4px 0 0; }}
+    .metric-delta {{ margin-top:8px; }}
+    .metric-foot {{ margin-top:auto; padding-top:10px; border-top:1px solid {T['border']}; display:flex; flex-direction:column; gap:3px; }}
+    .foot-row {{ display:flex; justify-content:space-between; gap:8px; white-space:nowrap; font-size:12px; color:{T['muted']}; font-variant-numeric:tabular-nums; }}
+    .foot-row b {{ color:{T['ink']}; font-weight:600; }}
+    .foot-row.pace b {{ color:{T['brand']}; }}
+    .chip {{ display:inline-block; font-size:12px; font-weight:600; padding:2px 8px; border-radius:999px; white-space:nowrap; }}
+    .chip.up {{ background:{T['pos_soft']}; color:{T['pos']}; }}
+    .chip.down {{ background:{T['neg_soft']}; color:{T['neg']}; }}
+    .chip.flat {{ background:{T['sunken']}; color:{T['muted']}; }}
+    .budget-track {{ height:6px; background:{T['brand_soft']}; border-radius:999px; overflow:hidden; margin-top:6px; }}
+    .budget-fill {{ height:100%; border-radius:999px; }}
+
+    /* Small KPI cards (tab 2) */
+    .small-card {{ background:{T['surface']}; border:1px solid {T['border']}; border-radius:12px; padding:14px 16px;
+        box-shadow:0 1px 2px rgba(22,35,28,.05); }}
+    .small-card .metric-value {{ font-size:24px; }}
+
+    /* Alert lists */
+    .alert-card {{ background:{T['surface']}; border:1px solid {T['border']}; border-radius:12px; padding:14px 16px; margin-bottom:12px;
+        box-shadow:0 1px 2px rgba(22,35,28,.05); }}
+    .alert-head {{ display:flex; align-items:center; gap:8px; font-size:12px; font-weight:600; text-transform:uppercase;
+        letter-spacing:.05em; margin-bottom:6px; }}
+    .alert-head .dot {{ width:8px; height:8px; border-radius:999px; }}
+    .alert-row {{ display:flex; justify-content:space-between; align-items:center; padding:7px 0; border-top:1px solid {T['border']};
+        font-size:13px; font-variant-numeric:tabular-nums; }}
+    .alert-row .name {{ color:{T['ink']}; font-weight:500; }}
+    .alert-row .vals {{ color:{T['muted']}; display:flex; align-items:center; gap:10px; }}
+    .alert-row .vals b {{ color:{T['ink']}; }}
+    .ok-note {{ background:{T['pos_soft']}; color:{T['pos']}; border-radius:12px; padding:12px 16px; font-size:13px; font-weight:500; }}
 </style>
 """, unsafe_allow_html=True)
 
@@ -80,28 +202,47 @@ def projected(value, day, days_in_month):
     return round((value / day) * days_in_month)
 
 def metric_card(label, value, accent="blue", sub=None, pace_val=None,
-                days_left=None, ly_mtd=None, ly_full=None, budget=None):
-    sub_html  = f'<div class="metric-sub">{sub}</div>' if sub else ""
-    pace_html = (
-        f'<div class="pace-row">&#8594; Month-end: <span class="pace-projected">{pace_val}</span> ({days_left}d)</div>'
-    ) if pace_val is not None else ""
-    badges = ""
-    has_badge = ly_mtd is not None or ly_full is not None or budget is not None
-    if has_badge:
-        badges = '<div class="badge-row">'
-        if ly_mtd is not None:
-            badges += f'<span class="badge badge-mtd">LY MTD: {ly_mtd}</span>'
-        if ly_full is not None:
-            badges += f'<span class="badge badge-full">LY Full: {ly_full}</span>'
-        if budget is not None:
-            badges += f'<span class="badge badge-budget">Budget: {budget}</span>'
-        badges += '</div>'
+                days_left=None, ly_mtd=None, ly_full=None, budget=None,
+                ty_raw=None, ly_raw=None):
+    """KPI card: label, big value, optional breakdown, ▲/▼ vs LY MTD, then a footer of comparisons."""
+    sub_html   = f'<div class="metric-sub">{sub}</div>' if sub else ""
+    delta_html = f'<div class="metric-delta">{delta_chip(ty_raw, ly_raw, "vs LY MTD")}</div>' if ty_raw is not None and ly_raw else ""
+    rows = []
+    if pace_val is not None:
+        rows.append(f'<div class="foot-row pace"><span title="{days_left} days left">&#8594; Month-end pace</span><b>{pace_val}</b></div>')
+    if ly_mtd is not None:
+        rows.append(f'<div class="foot-row"><span>LY MTD</span><b>{ly_mtd}</b></div>')
+    if ly_full is not None:
+        rows.append(f'<div class="foot-row"><span>LY full month</span><b>{ly_full}</b></div>')
+    if budget is not None:
+        rows.append(f'<div class="foot-row"><span>Budget</span><b>{budget}</b></div>')
+    foot = f'<div class="metric-foot">{"".join(rows)}</div>' if rows else ""
     st.markdown(
-        f'<div class="metric-card"><div class="metric-accent accent-{accent}"></div>'
-        f'<div class="metric-body"><div class="metric-label">{label}</div>'
-        f'<div class="metric-value">{value}</div>{sub_html}{badges}{pace_html}</div></div>',
+        f'<div class="metric-card"><div class="metric-label">{label}</div>'
+        f'<div class="metric-value">{value}</div>{sub_html}{delta_html}{foot}</div>',
         unsafe_allow_html=True
     )
+
+
+def section(title, note=""):
+    st.markdown(f'<div class="ls-section"><div class="t">{title}</div><span>{note}</span></div>', unsafe_allow_html=True)
+
+
+def alert_card(title, items, kind):
+    """List of campaigns above (kind='up') or below (kind='down') last year."""
+    dot = T["pos"] if kind == "up" else T["neg"]
+    color = T["pos"] if kind == "up" else T["neg"]
+    rows = "".join(
+        f'<div class="alert-row"><span class="name">{short(name)}</span>'
+        f'<span class="vals"><span><b>{ty:,}</b> vs {ly:,}</span>'
+        f'<span class="chip {kind}">{"▲" if kind == "up" else "▼"} {pct}%</span></span></div>'
+        for name, ty, ly, diff, pct in items
+    )
+    st.markdown(
+        f'<div class="alert-card"><div class="alert-head" style="color:{color};">'
+        f'<span class="dot" style="background:{dot};"></span>{title}'
+        f'<span style="margin-left:auto;color:{T["subtle"]};font-weight:500;">{len(items)}</span></div>{rows}</div>',
+        unsafe_allow_html=True)
 
 
 # ── Dates ─────────────────────────────────────────────────────────────────────
@@ -119,23 +260,23 @@ roi_end       = yesterday
 
 
 # ── Header ────────────────────────────────────────────────────────────────────
-col_title, col_date = st.columns([3, 1])
-with col_title:
-    col_logo, col_title = st.columns([1, 8])
-with col_logo:
-    st.markdown('<img src="data:image/png;base64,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" style="width:120px;margin-top:6px;">', unsafe_allow_html=True)
-with col_title:
-    st.markdown("# Google Daily Report")
-    st.markdown("## Performance Overview")
-with col_date:
-    st.markdown(
-        f"<div style='text-align:right;color:#6b7280;padding-top:16px;'>{today.strftime('%a, %b %d %Y')}</div>",
-        unsafe_allow_html=True
-    )
+LOGO_SRC = "data:image/jpeg;base64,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"
+st.markdown(
+    f'''<div class="ls-header">
+      <div class="left">
+        <img src="{LOGO_SRC}" alt="LifeSource">
+        <div class="divider"></div>
+        <div><div class="ls-title">Google Daily Report</div>
+             <div class="ls-sub">Performance overview · data through {yesterday.strftime('%b %d')}</div></div>
+      </div>
+      <div class="ls-date">{today.strftime('%a, %b %d %Y')}</div>
+    </div>''',
+    unsafe_allow_html=True,
+)
 
 
 # ── Tabs ──────────────────────────────────────────────────────────────────────
-tab1, tab2, tab3, tab4 = st.tabs(["📈 Today", "🏢 Regional Offices", "📊 Campaign Performance", "🗺️ Territory Comparison"])
+tab1, tab2, tab3, tab4 = st.tabs(["Today", "Regional Offices", "Campaign Performance", "Territory Comparison"])
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -143,7 +284,9 @@ tab1, tab2, tab3, tab4 = st.tabs(["📈 Today", "🏢 Regional Offices", "📊 C
 # ══════════════════════════════════════════════════════════════════════════════
 with tab1:
     camp_options = list(CAMPAIGNS.values())
-    selected_camp = st.selectbox("Campaign", options=camp_options)
+    sel_col, _sp = st.columns([2, 5])
+    with sel_col:
+        selected_camp = st.selectbox("Campaign", options=camp_options)
     campaign = selected_camp  # use full name directly
 
     try:
@@ -151,7 +294,7 @@ with tab1:
 
     except Exception as e:
         import traceback
-        st.error(f"❌ Could not load data: {e}")
+        st.error(f"Could not load data: {e}")
         st.code(traceback.format_exc())
         empty_ly = dict(conversions=0,cost=0,leads=0,appointments=0,customers=0,
                         cost_per_lead=0,cost_per_apt=0,roi=0)
@@ -163,70 +306,61 @@ with tab1:
     ly  = d.get("ly_mtd",  {})
     lyf = d.get("ly_full", {})
 
+    section(f"Month to date · {month_name} 1–{yesterday.day}, {year}", f"Compared with {month_name} 1–{yesterday.day}, {last_year}")
+
     # Row 1: Conversions, Cost, CRM Leads, Appointments, Customers
     c1, c2, c3, c4, c5 = st.columns(5)
     with c1:
         metric_card("Conversions", f"{d['conversions']:,}", "blue",
             f"Invoca {d['invoca']:,} · Form {d['form']:,}",
             f"{projected(d['conversions'], day_of_month, days_in_month):,}", days_left,
-            ly_mtd=f"{ly.get('conversions',0):,}", ly_full=f"{lyf.get('conversions',0):,}")
+            ly_mtd=f"{ly.get('conversions',0):,}", ly_full=f"{lyf.get('conversions',0):,}",
+            ty_raw=d['conversions'], ly_raw=ly.get('conversions',0))
     with c2:
         cost_val   = d.get("cost", 0)
         budget_val = d.get("budget", 0)
         pct_used   = round(cost_val / budget_val * 100) if budget_val > 0 else 0
         pace_cost  = projected(cost_val, day_of_month, days_in_month)
         pct_pace   = round(pace_cost / budget_val * 100) if budget_val > 0 else 0
-        bar_color  = "#991b1b" if pct_pace > 100 else "#BA7517" if pct_pace > 85 else "#1D9E75"
+        if pct_pace > 100:  pace_cls, bar_color, pace_txt = "down", T["neg"],  f"▲ Pace {pct_pace}% of budget"
+        elif pct_pace > 85: pace_cls, bar_color, pace_txt = "flat", T["warn"], f"● Pace {pct_pace}% of budget"
+        else:               pace_cls, bar_color, pace_txt = "up",   T["pos"],  f"● Pace {pct_pace}% of budget"
+        pace_chip = (f'<span class="chip" style="background:{T["warn_soft"]};color:{T["warn"]};">{pace_txt}</span>'
+                     if pace_cls == "flat" else f'<span class="chip {pace_cls}">{pace_txt}</span>')
         budget_html = (
-            f'<div class="badge-row" style="margin-top:6px;">' +
-            f'<span class="badge badge-budget">Budget: ${budget_val:,.0f}</span>' +
-            f'</div>' +
-            f'<div style="margin-top:6px;">' +
-            f'<div style="display:flex;justify-content:space-between;font-size:11px;color:#6b7280;margin-bottom:3px;">' +
-            f'<span>Spent {pct_used}% of budget</span>' +
-            f'<span style="color:{bar_color};font-weight:600;">Pace: {pct_pace}%</span>' +
-            f'</div>' +
-            f'<div style="height:6px;background:#f3f4f6;border-radius:3px;overflow:hidden;">' +
-            f'<div style="width:{min(pct_pace,100)}%;height:100%;background:{bar_color};border-radius:3px;transition:width 0.3s;"></div>' +
-            f'</div>' +
+            f'<div class="metric-delta">{pace_chip}</div>'
+            f'<div class="metric-foot">'
+            f'<div class="foot-row pace"><span title="{days_left} days left">&#8594; Month-end pace</span><b>${pace_cost:,.0f}</b></div>'
+            f'<div class="foot-row"><span>Budget · {pct_used}% spent</span><b>${budget_val:,.0f}</b></div>'
+            f'<div class="budget-track"><div class="budget-fill" style="width:{min(pct_used,100)}%;background:{bar_color};"></div></div>'
             f'</div>'
-        ) if budget_val > 0 else ""
+        ) if budget_val > 0 else (
+            f'<div class="metric-foot"><div class="foot-row pace"><span title="{days_left} days left">&#8594; Month-end pace</span>'
+            f'<b>${pace_cost:,.0f}</b></div></div>'
+        )
         st.markdown(
-            f'<div class="metric-card"><div class="metric-accent accent-blue"></div>' +
-            f'<div class="metric-body"><div class="metric-label">Cost</div>' +
-            f'<div class="metric-value">${cost_val:,.0f}</div>' +
-            f'<div class="pace-row">&#8594; Month-end: <span class="pace-projected">${pace_cost:,.0f}</span> ({days_left}d)</div>' +
-            budget_html +
-            f'</div></div>',
+            f'<div class="metric-card"><div class="metric-label">Cost</div>'
+            f'<div class="metric-value">${cost_val:,.0f}</div>'
+            + budget_html + '</div>',
             unsafe_allow_html=True
         )
     with c3:
         metric_card("CRM Leads", f"{d['leads']:,}", "teal",
             f"Invoca {d['crm_invoca']:,} · Form {d['crm_form']:,}",
             f"{projected(d['leads'], day_of_month, days_in_month):,}", days_left,
-            ly_mtd=f"{ly.get('leads',0):,}", ly_full=f"{lyf.get('leads',0):,}")
+            ly_mtd=f"{ly.get('leads',0):,}", ly_full=f"{lyf.get('leads',0):,}",
+            ty_raw=d['leads'], ly_raw=ly.get('leads',0))
     with c4:
         metric_card("Appointments", f"{d['appointments']:,}", "teal", None,
             f"{projected(d['appointments'], day_of_month, days_in_month):,}", days_left,
-            ly_mtd=f"{ly.get('appointments',0):,}", ly_full=None)
+            ly_mtd=f"{ly.get('appointments',0):,}", ly_full=None,
+            ty_raw=d['appointments'], ly_raw=ly.get('appointments',0))
     with c5:
         metric_card("Customers", f"{d['customers']:,}", "teal", None, None, None,
-            ly_mtd=f"{ly.get('customers',0):,}", ly_full=None)
+            ly_mtd=f"{ly.get('customers',0):,}", ly_full=None,
+            ty_raw=d['customers'], ly_raw=ly.get('customers',0))
 
-    st.markdown("<br>", unsafe_allow_html=True)
-    st.markdown("---")
-
-    roi_col1, roi_col2 = st.columns([3, 1])
-    with roi_col1:
-        st.markdown("### MTD & Comparison")
-    with roi_col2:
-        st.markdown(
-            f"<div style='text-align:right;color:#6b7280;padding-top:8px;font-size:12px;'>"
-            f"{month_name} 1–{yesterday.day}, {year} vs {last_year}</div>",
-            unsafe_allow_html=True
-        )
-
-    st.markdown("### 📈 Monthly Pace vs Last Month")
+    section("Monthly pace vs last month", "Projected month-end against last month's full total")
     # ── Gauge data for Leads and Appointments ────────────────────────────────
     g_leads_ty   = d.get("leads", 0)
     g_apt_ty     = d.get("appointments", 0)
@@ -265,75 +399,45 @@ with tab1:
     a_pct     = round(g_apt_ty / g_apt_lyf * 100) if g_apt_lyf else 0
     a_pace_pct= round(g_apt_pace / g_apt_lyf * 100) if g_apt_lyf else 0
 
-    gauge_html = f"""
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px;">
-
-      <div style="background:#fff;border:0.5px solid #e5e7eb;border-radius:10px;padding:16px;">
-        <div style="font-size:11px;font-weight:500;color:#6b7280;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:2px;">Leads — MTD Pace</div>
-        <div style="font-size:10px;color:#9ca3af;margin-bottom:10px;">Comparing with Last Month Full: <strong style="color:#BA7517;">{g_leads_lm:,}</strong></div>
-        <svg viewBox="0 0 200 115" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:240px;display:block;margin:0 auto;">
-          <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#f3f4f6" stroke-width="18" stroke-linecap="round"/>
-          <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#9FE1CB" stroke-width="18" stroke-linecap="round" stroke-dasharray="{ARC}" stroke-dashoffset="{l_pace_off}" opacity="0.5"/>
-          <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#1D9E75" stroke-width="18" stroke-linecap="round" stroke-dasharray="{ARC}" stroke-dashoffset="{l_ty_off}"/>
-          <text x="100" y="83" text-anchor="middle" font-size="22" font-weight="600" fill="#111827">{l_pct}%</text>
-          <text x="100" y="98" text-anchor="middle" font-size="9" fill="#9ca3af">of last month</text>
-          <text x="20" y="113" text-anchor="middle" font-size="9" fill="#9ca3af">0</text>
-          <text x="180" y="113" text-anchor="middle" font-size="9" fill="#BA7517">{g_leads_lm:,}</text>
-        </svg>
-        <div style="display:flex;justify-content:space-around;margin-top:10px;padding-top:8px;border-top:0.5px solid #e5e7eb;">
-          <div style="text-align:center;">
-            <div style="font-size:16px;font-weight:600;color:#1D9E75;">{g_leads_ty:,}</div>
-            <div style="font-size:10px;color:#9ca3af;margin-top:2px;">This Month MTD</div>
-          </div>
-          <div style="text-align:center;">
-            <div style="font-size:16px;font-weight:600;color:#9FE1CB;">{g_leads_pace:,}</div>
-            <div style="font-size:10px;color:#9ca3af;margin-top:2px;">Month-end Pace</div>
-          </div>
-          <div style="text-align:center;">
-            <div style="font-size:16px;font-weight:600;color:#BA7517;">{g_leads_lm:,}</div>
-            <div style="font-size:10px;color:#9ca3af;margin-top:2px;">Last Month Full</div>
-          </div>
+    def gauge(title, ty, pace, lm, ty_off, pace_off, pct, pace_pct):
+        pace_cls = "up" if pace_pct >= 100 else "down"
+        pace_arrow = "▲" if pace_pct >= 100 else "▼"
+        return f"""
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div class="panel-title" style="margin:0;">{title}</div>
+          <span class="chip {pace_cls}">{pace_arrow} Pace {pace_pct}% of last month</span>
         </div>
-      </div>
-
-      <div style="background:#fff;border:0.5px solid #e5e7eb;border-radius:10px;padding:16px;">
-        <div style="font-size:11px;font-weight:500;color:#6b7280;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:2px;">Appointments — MTD Pace</div>
-        <div style="font-size:10px;color:#9ca3af;margin-bottom:10px;">Comparing with Last Month Full: <strong style="color:#BA7517;">{g_apt_lm:,}</strong></div>
-        <svg viewBox="0 0 200 115" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:240px;display:block;margin:0 auto;">
-          <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#f3f4f6" stroke-width="18" stroke-linecap="round"/>
-          <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#9FE1CB" stroke-width="18" stroke-linecap="round" stroke-dasharray="{ARC}" stroke-dashoffset="{a_pace_off}" opacity="0.5"/>
-          <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#1D9E75" stroke-width="18" stroke-linecap="round" stroke-dasharray="{ARC}" stroke-dashoffset="{a_ty_off}"/>
-          <text x="100" y="83" text-anchor="middle" font-size="22" font-weight="600" fill="#111827">{a_pct}%</text>
-          <text x="100" y="98" text-anchor="middle" font-size="9" fill="#9ca3af">of last month</text>
-          <text x="20" y="113" text-anchor="middle" font-size="9" fill="#9ca3af">0</text>
-          <text x="180" y="113" text-anchor="middle" font-size="9" fill="#BA7517">{g_apt_lm:,}</text>
+        <svg viewBox="0 0 200 118" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:250px;display:block;margin:10px auto 0;">
+          <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="{T['brand_soft']}" stroke-width="16" stroke-linecap="round"/>
+          <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="{T['pace']}" stroke-width="16" stroke-linecap="round" stroke-dasharray="{ARC}" stroke-dashoffset="{pace_off}" opacity="0.55"/>
+          <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="{T['ty']}" stroke-width="16" stroke-linecap="round" stroke-dasharray="{ARC}" stroke-dashoffset="{ty_off}"/>
+          <text x="100" y="84" text-anchor="middle" font-size="24" font-weight="700" fill="{T['ink']}" font-family="Inter,sans-serif">{pct}%</text>
+          <text x="100" y="99" text-anchor="middle" font-size="9" fill="{T['subtle']}" font-family="Inter,sans-serif">of last month so far</text>
+          <text x="20" y="116" text-anchor="middle" font-size="9" fill="{T['subtle']}" font-family="Inter,sans-serif">0</text>
+          <text x="180" y="116" text-anchor="middle" font-size="9" fill="{T['target']}" font-family="Inter,sans-serif">{lm:,}</text>
         </svg>
-        <div style="display:flex;justify-content:space-around;margin-top:10px;padding-top:8px;border-top:0.5px solid #e5e7eb;">
-          <div style="text-align:center;">
-            <div style="font-size:16px;font-weight:600;color:#1D9E75;">{g_apt_ty:,}</div>
-            <div style="font-size:10px;color:#9ca3af;margin-top:2px;">This Month MTD</div>
-          </div>
-          <div style="text-align:center;">
-            <div style="font-size:16px;font-weight:600;color:#9FE1CB;">{g_apt_pace:,}</div>
-            <div style="font-size:10px;color:#9ca3af;margin-top:2px;">Month-end Pace</div>
-          </div>
-          <div style="text-align:center;">
-            <div style="font-size:16px;font-weight:600;color:#BA7517;">{g_apt_lm:,}</div>
-            <div style="font-size:10px;color:#9ca3af;margin-top:2px;">Last Month Full</div>
-          </div>
+        <div class="num" style="display:grid;grid-template-columns:repeat(3,1fr);margin-top:12px;padding-top:10px;border-top:1px solid {T['border']};text-align:center;">
+          <div><div style="font-size:18px;font-weight:700;color:{T['ty']};">{ty:,}</div><div style="font-size:11px;color:{T['subtle']};margin-top:2px;">This month MTD</div></div>
+          <div><div style="font-size:18px;font-weight:700;color:{T['ink']};">{pace:,}</div><div style="font-size:11px;color:{T['subtle']};margin-top:2px;">Month-end pace</div></div>
+          <div><div style="font-size:18px;font-weight:700;color:{T['target']};">{lm:,}</div><div style="font-size:11px;color:{T['subtle']};margin-top:2px;">Last month full</div></div>
         </div>
-      </div>
+      </div>"""
 
+    gauge_html = IFRAME_CSS + f"""
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      {gauge("Leads", g_leads_ty, g_leads_pace, g_leads_lm, l_ty_off, l_pace_off, l_pct, l_pace_pct)}
+      {gauge("Appointments", g_apt_ty, g_apt_pace, g_apt_lm, a_ty_off, a_pace_off, a_pct, a_pace_pct)}
     </div>
-    <div style="display:flex;gap:16px;margin-bottom:16px;justify-content:center;">
-      <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:#6b7280;"><span style="width:12px;height:4px;background:#1D9E75;border-radius:2px;display:inline-block;"></span>TY MTD (actual)</span>
-      <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:#6b7280;"><span style="width:12px;height:4px;background:#9FE1CB;border-radius:2px;display:inline-block;"></span>TY Pace (projected month-end)</span>
-      <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:#6b7280;"><span style="width:12px;height:4px;background:#BA7517;border-radius:2px;display:inline-block;"></span>Last Month Full (target)</span>
+    <div class="legend" style="justify-content:center;margin-top:10px;">
+      <span><i style="background:{T['ty']}"></i>This month MTD</span>
+      <span><i style="background:{T['pace']};opacity:.6"></i>Projected month-end</span>
+      <span><i style="background:{T['target']}"></i>Last month full (target)</span>
     </div>
     """
-    st.components.v1.html(gauge_html, height=320, scrolling=False)
+    st.components.v1.html(gauge_html, height=300, scrolling=False)
 
-    st.markdown("### 📊 MTD & Comparison with Last Year")
+    section("Campaigns vs last year MTD", "Active campaigns only, sorted by size of change")
     # ── Alert Lists: campaigns with fewer leads or appointments than LY ─────
     all_camps = get_campaigns()
     leads_down = []
@@ -373,116 +477,27 @@ with tab1:
     apts_down.sort(key=lambda x: x[4], reverse=True)
     apts_up.sort(key=lambda x: x[4], reverse=True)
 
-    if leads_down or apts_down:
+    if leads_down or apts_down or leads_up or apts_up:
         al1, al2 = st.columns(2)
         with al1:
-            if leads_up:
-                items_up = "".join([
-                    f'<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:0.5px solid #f3f4f6;">' +
-                    f'<span style="font-size:14px;color:#111827;font-weight:600;">{name}</span>' +
-                    f'<span style="font-size:13px;"><span style="color:#1D9E75;font-weight:700;">{ty}</span>' +
-                    f'<span style="color:#9ca3af;"> vs </span><span style="color:#6b7280;font-weight:600;">{ly}</span>' +
-                    f'<span style="background:#d1fae5;color:#065f46;font-size:12px;padding:2px 8px;border-radius:10px;margin-left:8px;font-weight:600;">▲{pct}%</span></span></div>'
-                    for name, ty, ly, diff, pct in leads_up
-                ])
-                st.markdown(
-                    f'<div style="background:#fff;border:0.5px solid #86efac;border-radius:10px;padding:14px;margin-bottom:12px;">' +
-                    f'<div style="font-size:11px;font-weight:600;color:#065f46;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px;">✅ Leads Above Last Year MTD</div>' +
-                    items_up + '</div>', unsafe_allow_html=True
-                )
             if leads_down:
-                items = "".join([
-                    f'<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:0.5px solid #f3f4f6;">' +
-                    f'<span style="font-size:14px;color:#111827;font-weight:600;">{name}</span>' +
-                    f'<span style="font-size:13px;"><span style="color:#1D9E75;font-weight:700;">{ty}</span>' +
-                    f'<span style="color:#9ca3af;"> vs </span><span style="color:#6b7280;font-weight:600;">{ly}</span>' +
-                    f'<span style="background:#fee2e2;color:#991b1b;font-size:12px;padding:2px 8px;border-radius:10px;margin-left:8px;font-weight:600;">▼{pct}%</span></span></div>'
-                    for name, ty, ly, diff, pct in leads_down
-                ])
-                st.markdown(
-                    f'<div style="background:#fff;border:0.5px solid #fca5a5;border-radius:10px;padding:14px;">' +
-                    f'<div style="font-size:11px;font-weight:600;color:#991b1b;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px;">⚠ Leads Below Last Year MTD</div>' +
-                    items + '</div>', unsafe_allow_html=True
-                )
-            else:
-                st.markdown('<div style="background:#f0fdf4;border:0.5px solid #86efac;border-radius:10px;padding:14px;font-size:12px;color:#166534;">✓ All campaigns leads are above last year</div>', unsafe_allow_html=True)
-
+                alert_card("Leads below last year", leads_down, "down")
+            if leads_up:
+                alert_card("Leads above last year", leads_up, "up")
+            if not leads_down:
+                st.markdown('<div class="ok-note">▲ Every active campaign has more leads than last year</div>', unsafe_allow_html=True)
         with al2:
-            if apts_up:
-                items_up2 = "".join([
-                    f'<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:0.5px solid #f3f4f6;">' +
-                    f'<span style="font-size:14px;color:#111827;font-weight:600;">{name}</span>' +
-                    f'<span style="font-size:13px;"><span style="color:#1D9E75;font-weight:700;">{ty}</span>' +
-                    f'<span style="color:#9ca3af;"> vs </span><span style="color:#6b7280;font-weight:600;">{ly}</span>' +
-                    f'<span style="background:#d1fae5;color:#065f46;font-size:12px;padding:2px 8px;border-radius:10px;margin-left:8px;font-weight:600;">▲{pct}%</span></span></div>'
-                    for name, ty, ly, diff, pct in apts_up
-                ])
-                st.markdown(
-                    f'<div style="background:#fff;border:0.5px solid #86efac;border-radius:10px;padding:14px;margin-bottom:12px;">' +
-                    f'<div style="font-size:11px;font-weight:600;color:#065f46;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px;">✅ Appointments Above Last Year MTD</div>' +
-                    items_up2 + '</div>', unsafe_allow_html=True
-                )
             if apts_down:
-                items = "".join([
-                    f'<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:0.5px solid #f3f4f6;">' +
-                    f'<span style="font-size:14px;color:#111827;font-weight:600;">{name}</span>' +
-                    f'<span style="font-size:13px;"><span style="color:#1D9E75;font-weight:700;">{ty}</span>' +
-                    f'<span style="color:#9ca3af;"> vs </span><span style="color:#6b7280;font-weight:600;">{ly}</span>' +
-                    f'<span style="background:#fee2e2;color:#991b1b;font-size:12px;padding:2px 8px;border-radius:10px;margin-left:8px;font-weight:600;">▼{pct}%</span></span></div>'
-                    for name, ty, ly, diff, pct in apts_down
-                ])
-                st.markdown(
-                    f'<div style="background:#fff;border:0.5px solid #fca5a5;border-radius:10px;padding:14px;">' +
-                    f'<div style="font-size:11px;font-weight:600;color:#991b1b;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px;">⚠ Appointments Below Last Year MTD</div>' +
-                    items + '</div>', unsafe_allow_html=True
-                )
-            else:
-                st.markdown('<div style="background:#f0fdf4;border:0.5px solid #86efac;border-radius:10px;padding:14px;font-size:12px;color:#166534;">✓ All campaigns appointments are above last year</div>', unsafe_allow_html=True)
-
-        st.markdown("<br>", unsafe_allow_html=True)
+                alert_card("Appointments below last year", apts_down, "down")
+            if apts_up:
+                alert_card("Appointments above last year", apts_up, "up")
+            if not apts_down:
+                st.markdown('<div class="ok-note">▲ Every active campaign has more appointments than last year</div>', unsafe_allow_html=True)
 
     # ── MTD & Comparison Charts ─────────────────────────────────────────────
     is_all = (campaign == "All campaigns")
-    hint = "Showing all campaigns MTD — select a specific campaign to see monthly comparison" if is_all \
-           else f"MTD & monthly comparison for {campaign}"
-    st.caption(hint)
-
-    roi = get_roi_data(campaign, roi_start, roi_end)
-    chart_type = "bar" if is_all else "line"
-
-    if is_all:
-        labels     = list(CAMPAIGNS.values())
-        camp_names = list(CAMPAIGNS.values())
-        def series(field):
-            ty = [get_roi_data(name, roi_start, roi_end)["ty"].get(field, 0) for name in camp_names]
-            ly = [get_roi_data(name, roi_start, roi_end)["ly"].get(field, 0) for name in camp_names]
-            return ty, ly
-    else:
-        # Single campaign: TY vs LY as 2 bars
-        labels = [campaign]
-        def series(field):
-            ty = [roi["ty"].get(field, 0)]
-            ly = [roi["ly"].get(field, 0)]
-            return ty, ly
-
-    conv_ty,  conv_ly  = series("conversions")
-    cost_ty,  cost_ly  = series("cost")
-    leads_ty, leads_ly = series("leads")
-    appts_ty, appts_ly = series("appointments")
-    cust_ty,  cust_ly  = series("customers")
-    cpl_ty,   cpl_ly   = series("cost_per_lead")
-    cpa_ty,   cpa_ly   = series("cost_per_appointment")
-    # (roi not used in charts)
-    all_camp_names = list(CAMPAIGNS.values())
-    apt_ty,  apt_ly  = appts_ty, appts_ly
-
-
-    st.markdown("---")
-
-    # ── Bar Charts ─────────────────────────────────────────────────────────────
-    is_all = (campaign == "All campaigns")
-    camp_keys  = list(CAMPAIGNS.values())
-    camp_names = list(CAMPAIGNS.values())
+    section("This year vs last year, MTD",
+            "All campaigns — pick one campaign above to focus on it" if is_all else campaign)
 
     all_camp_names = list(CAMPAIGNS.values())
     if is_all:
@@ -498,7 +513,7 @@ with tab1:
         def get_series(field_ty, field_ly):
             r = get_roi_data(campaign, roi_start, roi_end)
             return [r["ty"].get(field_ty, 0)], [r["ly"].get(field_ly, 0)]
-        labels = [campaign]
+        labels = [short(campaign)]
 
     conv_ty,  conv_ly  = get_series("conversions",         "conversions")
     cost_ty,  cost_ly  = get_series("cost",                "cost")
@@ -508,54 +523,48 @@ with tab1:
     cpl_ty,   cpl_ly   = get_series("cost_per_lead",       "cost_per_lead")
     cpa_ty,   cpa_ly   = get_series("cost_per_appointment","cost_per_appointment")
 
-    chart_html = f"""
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
-      {"".join([
-        f'<div style="background:#fff;border:0.5px solid #e5e7eb;border-radius:10px;padding:14px;{span}">'
-        f'<div style="font-size:13px;font-weight:500;color:#6b7280;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:6px;">{title}</div>'
-        f'<div style="display:flex;gap:12px;margin-bottom:8px;">'
-        f'<span style="display:flex;align-items:center;gap:4px;font-size:12px;color:#6b7280;"><span style="width:10px;height:10px;border-radius:2px;background:{cy};display:inline-block;"></span>This year MTD</span>'
-        f'<span style="display:flex;align-items:center;gap:4px;font-size:11px;color:#6b7280;"><span style="width:10px;height:10px;border-radius:2px;background:{lc};display:inline-block;"></span>Last year MTD</span>'
-        f'</div><div style="position:relative;height:190px;"><canvas id="{cid}"></canvas></div></div>'
-        for title,cid,cy,lc,span in [
-            ("Conversions","c1","#378ADD","#B5D4F4",""),
-            ("Cost","c2","#378ADD","#B5D4F4",""),
-            ("CRM Leads","c3","#1D9E75","#9FE1CB",""),
-            ("Appointments","c4","#1D9E75","#9FE1CB",""),
-            ("Customers","c5","#1D9E75","#9FE1CB",""),
-            ("Cost per Lead","c6","#534AB7","#AFA9EC",""),
-            ("Cost per Appointment","c7","#534AB7","#AFA9EC","grid-column:span 2;"),
-        ]
-      ])}
+    chart_specs = [  # (title, canvas id, ty, ly, is money, full width)
+        ("Conversions", "c1", conv_ty, conv_ly, False, False),
+        ("Cost", "c2", cost_ty, cost_ly, True, False),
+        ("CRM Leads", "c3", leads_ty, leads_ly, False, False),
+        ("Appointments", "c4", apt_ty, apt_ly, False, False),
+        ("Customers", "c5", cust_ty, cust_ly, False, False),
+        ("Cost per Lead", "c6", cpl_ty, cpl_ly, True, False),
+        ("Cost per Appointment", "c7", cpa_ty, cpa_ly, True, True),
+    ]
+    import json as _json
+    panels = "".join(
+        f'<div class="panel" style="{"grid-column:span 2;" if full else ""}">'
+        f'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">'
+        f'<div class="panel-title" style="margin:0;">{title}</div>'
+        f'{delta_chip(sum(ty), sum(ly)) if not money else ""}</div>'
+        f'<div style="position:relative;height:200px;"><canvas id="{cid}"></canvas></div></div>'
+        for title, cid, ty, ly, money, full in chart_specs
+    )
+    chart_js = _json.dumps([[cid, ty, ly, money] for _, cid, ty, ly, money, _f in chart_specs])
+    chart_html = IFRAME_CSS + f"""
+    <div class="legend" style="margin:0 0 10px 2px;">
+      <span><i style="background:{T['ty']}"></i>This year MTD</span>
+      <span><i style="background:{T['ly']}"></i>Last year MTD</span>
     </div>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">{panels}</div>
+    {CHARTJS}
     <script>
-    const LABELS={labels};
-    const CHARTS=[
-      ["c1",{conv_ty},{conv_ly},"#378ADD","#B5D4F4"],
-      ["c2",{cost_ty},{cost_ly},"#378ADD","#B5D4F4"],
-      ["c3",{leads_ty},{leads_ly},"#1D9E75","#9FE1CB"],
-      ["c4",{apt_ty},{apt_ly},"#1D9E75","#9FE1CB"],
-      ["c5",{cust_ty},{cust_ly},"#1D9E75","#9FE1CB"],
-      ["c6",{cpl_ty},{cpl_ly},"#534AB7","#AFA9EC"],
-      ["c7",{cpa_ty},{cpa_ly},"#534AB7","#AFA9EC"],
-    ];
-    CHARTS.forEach(([cid,tyD,lyD,tyC,lyC])=>{{
-      const opts={{responsive:true,maintainAspectRatio:false,
-        plugins:{{legend:{{display:false}},tooltip:{{callbacks:{{label:ctx=>' '+ctx.parsed.y.toLocaleString()}}}}}},
-        scales:{{
-          x:{{ticks:{{font:{{size:10}},autoSkip:false,maxRotation:30}},grid:{{display:false}}}},
-          y:{{min:0,ticks:{{font:{{size:10}},callback:v=>v.toLocaleString()}},grid:{{color:"#f3f4f6"}}}}
-        }}
-      }};
-      new Chart(document.getElementById(cid),{{type:'bar',data:{{labels:LABELS,datasets:[
-        {{data:tyD,backgroundColor:tyC,borderRadius:4}},
-        {{data:lyD,backgroundColor:lyC,borderRadius:4}},
-      ]}},options:opts}});
+    const LABELS={_json.dumps(labels)};
+    {chart_js}.forEach(([cid,tyD,lyD,money])=>{{
+      const fmt=v=>(money?'$':'')+Number(v).toLocaleString(undefined,{{maximumFractionDigits:0}});
+      new Chart(document.getElementById(cid),{{type:'bar',
+        data:{{labels:LABELS,datasets:[
+          {{label:'This year',data:tyD,backgroundColor:'{T['ty']}',borderRadius:4,maxBarThickness:28}},
+          {{label:'Last year',data:lyD,backgroundColor:'{T['ly']}',borderRadius:4,maxBarThickness:28}}]}},
+        options:{{responsive:true,maintainAspectRatio:false,
+          plugins:{{legend:{{display:false}},tooltip:{{callbacks:{{label:c=>' '+c.dataset.label+': '+fmt(c.parsed.y)}}}}}},
+          scales:{{x:{{ticks:{{autoSkip:false,maxRotation:40,minRotation:0}},grid:{{display:false}},border:{{color:'{T['border']}'}}}},
+                   y:{{min:0,ticks:{{callback:fmt,maxTicksLimit:5}},grid:{{color:'#EEF2EF'}},border:{{display:false}}}}}}}}}});
     }});
     </script>
     """
-    st.components.v1.html(chart_html, height=1150, scrolling=False)
+    st.components.v1.html(chart_html, height=990, scrolling=False)
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -568,16 +577,16 @@ with tab2:
     # Date range selectors
     t2ca, t2cb = st.columns([3,1])
     with t2cb:
-        st.markdown("<div style='padding-top:28px;'></div>", unsafe_allow_html=True)
+        st.markdown("<div style='padding-top:32px;'></div>", unsafe_allow_html=True)
         t2_nobrand = st.checkbox("Exclude Brand leads", value=False, key="t2_nobrand")
     with t2ca:
         t2c1,t2c2,t2c3,t2c4,t2c5 = st.columns([1,1,0.3,1,1])
         with t2c1: t2_fm = st.selectbox("From Month", MONTHS_T2, index=MONTHS_T2.index(yesterday.strftime("%b")), key="t2fm")
         with t2c2: t2_fy = st.selectbox("From Year", [2025,2026], index=[2025,2026].index(yesterday.year), key="t2fy")
-        with t2c3: st.markdown("<div style='padding-top:28px;text-align:center;color:#6b7280;'>to</div>", unsafe_allow_html=True)
+        with t2c3: st.markdown(f"<div style='padding-top:34px;text-align:center;color:{T['subtle']};font-size:13px;'>to</div>", unsafe_allow_html=True)
         with t2c4: t2_tm = st.selectbox("To Month", MONTHS_T2, index=MONTHS_T2.index(yesterday.strftime("%b")), key="t2tm")
         with t2c5: t2_ty = st.selectbox("To Year", [2025,2026], index=[2025,2026].index(yesterday.year), key="t2ty")
-    st.caption(f"Showing: {t2_fm} {t2_fy} – {t2_tm} {t2_ty}" + ("  ·  Brand leads excluded" if t2_nobrand else ""))
+
 
     import data as _data_mod
     try:
@@ -597,37 +606,29 @@ with tab2:
     total_nlc   = sum(o["nlc"]   for o in offices)
     total_nls   = sum(o["nl_sales"] for o in offices)
 
+    section(f"Regional offices · {t2_fm} {t2_fy} – {t2_tm} {t2_ty}", "Brand leads excluded" if t2_nobrand else "All campaigns")
     r1, r2, r3, r4, r5 = st.columns(5)
-    tab2_kpi_style = "style='min-height:80px !important;'"
-    def small_card(label, value, accent):
-        color = "#378ADD" if accent == "blue" else "#1D9E75"
+    def small_card(label, value, accent=None):
         st.markdown(
-            f'<div style="background:#fff;border:0.5px solid #e5e7eb;border-radius:10px;overflow:hidden;min-height:80px;display:flex;flex-direction:column;justify-content:center;">' +
-            f'<div style="height:3px;background:{color};"></div>' +
-            f'<div style="padding:10px 14px;text-align:center;">' +
-            f'<div style="font-size:11px;color:#6b7280;text-transform:uppercase;letter-spacing:0.06em;font-weight:500;margin-bottom:4px;">{label}</div>' +
-            f'<div style="font-size:24px;font-weight:700;color:#111827;">{value}</div>' +
-            f'</div></div>',
+            f'<div class="small-card"><div class="metric-label">{label}</div>'
+            f'<div class="metric-value">{value}</div></div>',
             unsafe_allow_html=True
         )
-    with r1: small_card("Total Leads",  f"{total_ul:,}",                    "blue")
-    with r2: small_card("Appointments", f"{total_apt:,}",                   "blue")
-    with r3: small_card("Customers",    f"{total_cust:,}",                  "teal")
-    with r4: small_card("Total Sales",  f"${float(total_sales or 0):,.0f}", "teal")
-    with r5: small_card("Apt / Leads",  f"{round(total_apt/total_ul*100) if total_ul else 0}%", "teal")
+    with r1: small_card("Unique Leads", f"{total_ul:,}")
+    with r2: small_card("Appointments", f"{total_apt:,}")
+    with r3: small_card("Customers",    f"{total_cust:,}")
+    with r4: small_card("Total Sales",  f"${float(total_sales or 0):,.0f}")
+    with r5: small_card("Apt / Leads",  f"{total_apt/total_ul*100:.1f}%" if total_ul else "0%")
 
-    st.markdown("<br>", unsafe_allow_html=True)
 
     def money(n):
         try:
             v = float(n)
-            return f"${v:,.2f}" if v == v else "$0.00"
+            return f"${v:,.0f}" if v == v else "$0"
         except:
-            return "$0.00"
+            return "$0"
 
-    COLORS = ["#378ADD","#1D9E75","#534AB7","#D85A30","#BA7517","#D4537E",
-              "#639922","#888780","#E24B4A","#7F77DD","#5DCAA5","#F0997B",
-              "#97C459","#EF9F27","#ED93B1","#B4B2A9"]
+    COLORS = CHART_COLORS
 
     try:
         detail_data = get_regional_detail(t2_fy, MONTH_NUM[t2_fm], t2_ty, MONTH_NUM[t2_tm], exclude_brand=t2_nobrand and _brand_ok)
@@ -678,123 +679,93 @@ with tab2:
         pie_leads.append(round(lp_num, 1))
         pie_sales.append(round(sp_num, 1))
 
-        # Color badges based on value
-        def pct_badge(val_str, threshold, color):
-            try:
-                v = float(val_str.replace("%",""))
-                if v >= threshold:
-                    return f'<span style="font-size:10px;font-weight:500;padding:2px 6px;border-radius:4px;background:{color[0]};color:{color[1]};">{val_str}</span>'
-            except: pass
-            return f'<span style="font-size:11px;color:#374151;">{val_str}</span>'
+        def pct_cell(val_str, good):
+            """Above-average rates get a green chip; others stay plain text."""
+            return f'<span class="chip up">{val_str}</span>' if good else val_str
 
-        lp_badge = pct_badge(lp_str, 10, ("#d1fae5","#065f46"))
-        sp_badge = pct_badge(sp_str, 10, ("#d1fae5","#065f46"))
-        al_val = to_float(al_str)
-        al_badge = pct_badge(al_str, avg_al, ("#d1fae5","#065f46")) if al_val >= avg_al and al_val > 0                    else f'<span style="font-size:11px;color:#374151;">{al_str}</span>'
-        ol_val = to_float(ol_str)
-        ol_badge = pct_badge(ol_str, avg_ol, ("#d1fae5","#065f46")) if ol_val >= avg_ol and ol_val > 0                    else f'<span style="font-size:11px;color:#374151;">{ol_str}</span>' 
+        al_val = to_float(al_str); ol_val = to_float(ol_str)
+        al_badge = pct_cell(al_str, al_val > 0 and al_val >= avg_al)
+        ol_badge = pct_cell(ol_str, ol_val > 0 and ol_val >= avg_ol)
 
-        td = "text-align:right;padding:9px 12px;border-bottom:0.5px solid #f3f4f6;color:#374151;font-size:14px;"
-
-        # Color bars for % columns
-        try: lp_num = float(lp_str.replace("%","").strip())
-        except: lp_num = 0
-        try: sp_num = float(sp_str.replace("%","").strip())
-        except: sp_num = 0
-        bar_w_l = min(int(lp_num / 20 * 100), 100)
-        bar_w_s = min(int(sp_num / 25 * 100), 100)
-        bar_l = f'<div style="display:flex;align-items:center;gap:5px;justify-content:flex-end;"><div style="width:50px;height:5px;background:#f3f4f6;border-radius:3px;overflow:hidden;"><div style="width:{bar_w_l}%;height:100%;background:#378ADD;border-radius:3px;"></div></div>{lp_badge}</div>'
-        bar_s = f'<div style="display:flex;align-items:center;gap:5px;justify-content:flex-end;"><div style="width:50px;height:5px;background:#f3f4f6;border-radius:3px;overflow:hidden;"><div style="width:{bar_w_s}%;height:100%;background:#1D9E75;border-radius:3px;"></div></div>{sp_badge}</div>'
+        def share_bar(num, scale, color, label):
+            w = min(int(num / scale * 100), 100) if scale else 0
+            return (f'<div style="display:flex;align-items:center;gap:8px;justify-content:flex-end;">'
+                    f'<div style="width:40px;height:6px;background:{T["brand_soft"]};border-radius:999px;overflow:hidden;">'
+                    f'<div style="width:{w}%;height:100%;background:{color};border-radius:999px;"></div></div>'
+                    f'<span style="min-width:48px;text-align:right;">{label}</span></div>')
+        bar_l = share_bar(lp_num, 20, T["brand"], lp_str)
+        bar_s = share_bar(sp_num, 25, T["google"], sp_str)
 
         # Build detail rows for this office
         detail_rows = ""
         if o["name"] in detail_data:
-            detail_rows = f'<tr id="detail_{office_key}" style="display:none;"><td colspan="14" style="padding:0;"><table style="width:100%;border-collapse:collapse;background:#f8fafc;font-size:11px;">'
-            detail_rows += '<tr style="background:#e2e8f0;"><th style="text-align:left;padding:8px 16px;color:#475569;font-size:13px;">Campaign</th><th style="text-align:right;padding:8px 10px;color:#475569;font-size:13px;">Unique Leads</th><th style="text-align:right;padding:8px 10px;color:#475569;font-size:13px;">New Leads</th><th style="text-align:right;padding:8px 10px;color:#475569;font-size:13px;">Apt</th><th style="text-align:right;padding:8px 10px;color:#475569;font-size:13px;">Quote</th><th style="text-align:right;padding:8px 10px;color:#475569;font-size:13px;">Customers</th><th style="text-align:right;padding:8px 10px;color:#475569;font-size:13px;">Sales</th></tr>'
+            dth = f'padding:8px 12px;color:{T["muted"]};font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;text-align:right;border-bottom:1px solid {T["border"]};'
+            dtd = f'padding:7px 12px;text-align:right;font-size:12px;color:{T["ink"]};border-bottom:1px solid {T["border"]};'
+            detail_rows = (f'<tr id="detail_{office_key}" style="display:none;"><td colspan="14" style="padding:0 0 0 24px;background:{T["sunken"]};">'
+                           f'<table style="width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;">'
+                           f'<tr><th style="{dth}text-align:left;">Campaign</th><th style="{dth}">Unique Leads</th><th style="{dth}">New Leads</th>'
+                           f'<th style="{dth}">Apt</th><th style="{dth}">Quote</th><th style="{dth}">Customers</th><th style="{dth}">Sales</th></tr>')
             sorted_detail = sorted(detail_data[o["name"]], key=lambda x: (-x["ul"], -x["sales"]))
             for d in sorted_detail:
                 detail_rows += (
-                    f'<tr style="border-bottom:0.5px solid #e2e8f0;font-size:13px;">' +
-                    f'<td style="padding:7px 16px;color:#374151;font-size:13px;font-weight:500;">{d["campaign"]}</td>' +
-                    f'<td style="text-align:right;padding:7px 10px;font-size:13px;">{d["ul"]}</td>' +
-                    f'<td style="text-align:right;padding:7px 10px;font-size:13px;">{d["nl"]}</td>' +
-                    f'<td style="text-align:right;padding:7px 10px;font-size:13px;">{d["apt"]}</td>' +
-                    f'<td style="text-align:right;padding:7px 10px;font-size:13px;">{d["quote"]}</td>' +
-                    f'<td style="text-align:right;padding:7px 10px;font-size:13px;">{d["cust"]}</td>' +
-                    f'<td style="text-align:right;padding:7px 10px;font-size:13px;">${d["sales"]:,.0f}</td>' +
-                    f'</tr>'
+                    f'<tr><td style="{dtd}text-align:left;font-weight:500;">{d["campaign"]}</td>'
+                    f'<td style="{dtd}">{d["ul"]:,}</td><td style="{dtd}">{d["nl"]:,}</td>'
+                    f'<td style="{dtd}">{d["apt"]:,}</td><td style="{dtd}">{d["quote"]:,}</td>'
+                    f'<td style="{dtd}">{d["cust"]:,}</td><td style="{dtd}">${d["sales"]:,.0f}</td></tr>'
                 )
             detail_rows += '</table></td></tr>'
 
         has_detail = o["name"] in detail_data
-        expand_btn = f'<span onclick="toggleDetail(\'{office_key}\')" style="cursor:pointer;margin-left:6px;font-size:11px;color:#6b7280;" id="btn_{office_key}">{"▶" if has_detail else ""}</span>' if has_detail else ""
+        expand_btn = (f'<span class="caret" id="btn_{office_key}">▸</span>') if has_detail else '<span class="caret"></span>'
 
         rows_html += f"""<tr onclick="{'toggleDetail(\''+office_key+'\')' if has_detail else ''}" style="cursor:{'pointer' if has_detail else 'default'};">
-          <td style="text-align:left;font-weight:500;padding:9px 12px;border-bottom:0.5px solid #f3f4f6;color:#111827;font-size:14px;">{o["name"]}{expand_btn}</td>
-          <td style="{td}">{o["ul"]}</td>
-          <td style="{td}">{o["nl"]}</td>
-          <td style="{td}">{o["apt"]}</td>
-          <td style="{td}">{o["quote"]}</td>
-          <td style="{td}">{o["cust"]}</td>
-          <td style="{td}">{money(o["sales"])}</td>
-          <td style="{td}">{o["nlc"]}</td>
-          <td style="{td}">{money(o["nl_sales"])}</td>
-          <td style="text-align:right;padding:7px 10px;border-bottom:0.5px solid #f3f4f6;">{bar_l}</td>
-          <td style="text-align:right;padding:7px 10px;border-bottom:0.5px solid #f3f4f6;">{bar_s}</td>
-          <td style="text-align:right;padding:7px 10px;border-bottom:0.5px solid #f3f4f6;">{al_badge}</td>
-          <td style="{td}">{oa_str}</td>
-          <td style="text-align:right;padding:7px 10px;border-bottom:0.5px solid #f3f4f6;">{ol_badge}</td>
+          <td>{expand_btn}{o["name"]}</td>
+          <td>{o["ul"]:,}</td>
+          <td>{o["nl"]:,}</td>
+          <td>{o["apt"]:,}</td>
+          <td>{o["quote"]:,}</td>
+          <td>{o["cust"]:,}</td>
+          <td>{money(o["sales"])}</td>
+          <td>{o["nlc"]:,}</td>
+          <td>{money(o["nl_sales"])}</td>
+          <td>{bar_l}</td>
+          <td>{bar_s}</td>
+          <td>{al_badge}</td>
+          <td>{oa_str}</td>
+          <td>{ol_badge}</td>
         </tr>""" + detail_rows
 
-    th = "padding:10px 12px;font-size:12px;font-weight:500;letter-spacing:0.04em;text-transform:uppercase;white-space:nowrap;"
-    date_label = f"{t2_fm} {t2_fy} – {t2_tm} {t2_ty}"
-
-    tab2_html = f"""
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-      <span style="font-size:15px;font-weight:500;color:#111827;">Regional Office Performance</span>
-      <span style="font-size:12px;color:#6b7280;background:#f9fafb;border:0.5px solid #e5e7eb;border-radius:8px;padding:5px 12px;">{date_label}</span>
-    </div>
-    <div style="width:100%;overflow-x:auto;margin-bottom:28px;">
-    <table style="width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap;">
-      <thead><tr style="background:#111827;">
-        <th style="{th}text-align:left;color:#ffffff;">Regional Office</th>
-        <th style="{th}text-align:right;color:#9ca3af;">Unique Leads</th>
-        <th style="{th}text-align:right;color:#9ca3af;">New Leads</th>
-        <th style="{th}text-align:right;color:#9ca3af;">Apt</th>
-        <th style="{th}text-align:right;color:#9ca3af;">Quote</th>
-        <th style="{th}text-align:right;color:#9ca3af;">Customers</th>
-        <th style="{th}text-align:right;color:#9ca3af;">Sales Amount</th>
-        <th style="{th}text-align:right;color:#9ca3af;">NL Customers</th>
-        <th style="{th}text-align:right;color:#9ca3af;">NL Sales</th>
-        <th style="{th}text-align:right;color:#9ca3af;">Leads %</th>
-        <th style="{th}text-align:right;color:#9ca3af;">Sales %</th>
-        <th style="{th}text-align:right;color:#9ca3af;">Apt/Leads</th>
-        <th style="{th}text-align:right;color:#9ca3af;">Order/Apt</th>
-        <th style="{th}text-align:right;color:#9ca3af;">Order/Leads</th>
+    import json as _json
+    share_h = max(len(pie_names) * 30 + 70, 220)
+    tab2_html = IFRAME_CSS + f"""
+    <style>
+      table.dt td, table.dt thead th{{padding-left:9px;padding-right:9px;}}
+      .caret{{display:inline-block;width:14px;color:{T['subtle']};font-size:11px;}}
+      .tbl-wrap{{background:{T['surface']};border:1px solid {T['border']};border-radius:12px;overflow:auto;margin:12px 0 16px;
+        box-shadow:0 1px 2px rgba(22,35,28,.05);}}
+    </style>
+    <div class="tbl-wrap">
+    <table class="dt">
+      <thead><tr>
+        <th>Regional Office</th><th>Unique Leads</th><th>New Leads</th><th>Apt</th><th>Quote</th>
+        <th>Customers</th><th>Sales</th><th>NL Customers</th><th>NL Sales</th>
+        <th>Leads %</th><th>Sales %</th><th>Apt/Leads</th><th>Order/Apt</th><th>Order/Leads</th>
       </tr></thead>
-      <tbody>{rows_html}</tbody>
-      <tfoot><tr style="background:#f8f9fa;font-weight:600;border-top:0.5px solid #e5e7eb;">
-        <td style="padding:10px 12px;text-align:left;color:#111827;font-size:14px;font-weight:700;">Total</td>
-        <td style="padding:10px 12px;text-align:right;color:#111827;font-size:14px;font-weight:700;">{total_ul}</td>
-        <td style="padding:10px 12px;text-align:right;color:#111827;font-size:14px;font-weight:700;">{total_nl}</td>
-        <td style="padding:10px 12px;text-align:right;color:#111827;font-size:14px;font-weight:700;">{total_apt}</td>
-        <td style="padding:10px 12px;text-align:right;color:#111827;font-size:14px;font-weight:700;">{total_quote}</td>
-        <td style="padding:10px 12px;text-align:right;color:#111827;font-size:14px;font-weight:700;">{total_cust}</td>
-        <td style="padding:10px 12px;text-align:right;color:#111827;font-size:14px;font-weight:700;">{money(total_sales)}</td>
-        <td style="padding:10px 12px;text-align:right;color:#111827;font-size:14px;font-weight:700;">{total_nlc}</td>
-        <td style="padding:10px 12px;text-align:right;color:#111827;font-size:14px;font-weight:700;">{money(total_nls)}</td>
+      <tbody>{rows_html}
+      <tr class="total">
+        <td><span class="caret"></span>Total</td>
+        <td>{total_ul:,}</td><td>{total_nl:,}</td><td>{total_apt:,}</td><td>{total_quote:,}</td>
+        <td>{total_cust:,}</td><td>{money(total_sales)}</td><td>{total_nlc:,}</td><td>{money(total_nls)}</td>
         <td colspan="5"></td>
-      </tr></tfoot>
+      </tr></tbody>
     </table></div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
-      <div style="background:#fff;border:0.5px solid #e5e7eb;border-radius:10px;padding:16px;">
-        <div style="font-size:11px;font-weight:500;color:#6b7280;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:10px;">Leads % of Total</div>
-        <div style="position:relative;height:300px;"><canvas id="pie-leads"></canvas></div>
+    <div style="font-size:12px;color:{T['subtle']};margin:-6px 0 16px 2px;">Click an office to see its campaigns. Green chips mark rates above the office average.</div>
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <div class="panel-title" style="margin:0;">Share of leads vs share of sales</div>
+        <div class="legend"><span><i style="background:{T['brand']}"></i>Leads % of total</span><span><i style="background:{T['google']}"></i>Sales % of total</span></div>
       </div>
-      <div style="background:#fff;border:0.5px solid #e5e7eb;border-radius:10px;padding:16px;">
-        <div style="font-size:11px;font-weight:500;color:#6b7280;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:10px;">Sales Amount % of Total</div>
-        <div style="position:relative;height:300px;"><canvas id="pie-sales"></canvas></div>
-      </div>
+      <div style="position:relative;height:{share_h}px;"><canvas id="share"></canvas></div>
     </div>
     <script>
     function toggleDetail(key){{
@@ -803,18 +774,22 @@ with tab2:
       if(row){{
         var showing=row.style.display!=='none';
         row.style.display=showing?'none':'table-row';
-        if(btn)btn.textContent=showing?'▶':'▼';
+        if(btn)btn.textContent=showing?'▸':'▾';
       }}
     }}
     </script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+    {CHARTJS}
     <script>
-    const COLORS={COLORS};const NAMES={pie_names};const LEADS={pie_leads};const SALES={pie_sales};
-    const pieOpts={{responsive:true,maintainAspectRatio:false,plugins:{{legend:{{position:'right',labels:{{font:{{size:10}},boxWidth:10,padding:8}}}},tooltip:{{callbacks:{{label:ctx=>' '+ctx.label+': '+ctx.parsed.toFixed(1)+'%'}}}}}}}};
-    new Chart(document.getElementById('pie-leads'),{{type:'doughnut',data:{{labels:NAMES,datasets:[{{data:LEADS,backgroundColor:COLORS,borderWidth:1,borderColor:'#fff'}}]}},options:pieOpts}});
-    new Chart(document.getElementById('pie-sales'),{{type:'doughnut',data:{{labels:NAMES,datasets:[{{data:SALES,backgroundColor:COLORS,borderWidth:1,borderColor:'#fff'}}]}},options:pieOpts}});
+    new Chart(document.getElementById('share'),{{type:'bar',
+      data:{{labels:{_json.dumps(pie_names)},datasets:[
+        {{label:'Leads',data:{_json.dumps(pie_leads)},backgroundColor:'{T['brand']}',borderRadius:3,barPercentage:.8,categoryPercentage:.7}},
+        {{label:'Sales',data:{_json.dumps(pie_sales)},backgroundColor:'{T['google']}',borderRadius:3,barPercentage:.8,categoryPercentage:.7}}]}},
+      options:{{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+        plugins:{{legend:{{display:false}},tooltip:{{callbacks:{{label:c=>' '+c.dataset.label+': '+c.parsed.x.toFixed(1)+'%'}}}}}},
+        scales:{{x:{{min:0,ticks:{{callback:v=>v+'%'}},grid:{{color:'#EEF2EF'}},border:{{display:false}}}},
+                 y:{{grid:{{display:false}},ticks:{{color:'{T['ink']}',font:{{size:12}}}}}}}}}}}});
     </script>"""
-    st.components.v1.html(tab2_html, height=len(offices_sorted)*40+820, scrolling=False)
+    st.components.v1.html(tab2_html, height=len(offices_sorted)*41 + share_h + 225, scrolling=True)
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -828,13 +803,13 @@ with tab3:
     c1,c2,c3,c4,c5 = st.columns([1,1,0.3,1,1])
     with c1: t3_fm = st.selectbox("From Month", MONTHS, index=0, key="t3fm")
     with c2: t3_fy = st.selectbox("From Year", [2025,2026], index=0, key="t3fy")
-    with c3: st.markdown("<div style='padding-top:28px;text-align:center;'>to</div>", unsafe_allow_html=True)
+    with c3: st.markdown(f"<div style='padding-top:34px;text-align:center;color:{T['subtle']};font-size:13px;'>to</div>", unsafe_allow_html=True)
     with c4: t3_tm = st.selectbox("To Month", MONTHS, index=MONTHS.index(today.strftime("%b")), key="t3tm")
     with c5: t3_ty = st.selectbox("To Year", [2025,2026], index=1, key="t3ty")
 
     fm_idx = MONTHS.index(t3_fm)
     tm_idx = MONTHS.index(t3_tm)
-    st.caption(f"{t3_fm} {t3_fy} – {t3_tm} {t3_ty}")
+    section(f"Campaign performance · {t3_fm} {t3_fy} – {t3_tm} {t3_ty}", "Click any row to chart it below")
 
     # Build selected months
     sel_months = []
@@ -912,20 +887,20 @@ with tab3:
         reg_n.setdefault(region_of(n), []).append(n)
     def rn(*keys): return [n for k in keys for n in reg_n.get(k, [])]
     reg_groups = [  # (label, campaign names, background, trend key, indent)
-        ("LA",               rn("LA"),                                   "#F8FAFC", "__r_la__",   True),
-        ("San Diego",        rn("San Diego"),                            "#F8FAFC", "__r_sd__",   True),
-        ("SoCal (LA + San Diego)", rn("LA","San Diego"),                 "#EFF6FF", "__r_socal__",False),
-        ("NorCal",           rn("NorCal"),                               "#EFF6FF", "__r_nor__",  False),
-        ("Emerging Markets", rn("Emerging Markets"),                     "#EFF6FF", "__r_em__",   False),
-        ("Competitors",      rn("Competitors"),                          "#EFF6FF", "__r_comp__", False),
-        ("Commercial",       rn("Commercial"),                           "#EFF6FF", "__r_comm__", False),
-        ("Total Paid Search",rn("LA","San Diego","NorCal","Emerging Markets","Competitors","Commercial"), "#F0FDF4", "__r_ps__", False),
-        ("Brand",            rn("Brand"),                                "#FEFCE8", "__r_brand__",False),
-        ("PMAX",             rn("PMAX"),                                 "#EFF6FF", "__r_pmax__", False),
-        ("RLSA",             rn("RLSA"),                                 "#EFF6FF", "__r_rlsa__", False),
+        ("LA",               rn("LA"),                                   "#FFFFFF", "__r_la__",   True),
+        ("San Diego",        rn("San Diego"),                            "#FFFFFF", "__r_sd__",   True),
+        ("SoCal (LA + San Diego)", rn("LA","San Diego"),                 "#F8FAF8", "__r_socal__",False),
+        ("NorCal",           rn("NorCal"),                               "#F8FAF8", "__r_nor__",  False),
+        ("Emerging Markets", rn("Emerging Markets"),                     "#F8FAF8", "__r_em__",   False),
+        ("Competitors",      rn("Competitors"),                          "#F8FAF8", "__r_comp__", False),
+        ("Commercial",       rn("Commercial"),                           "#F8FAF8", "__r_comm__", False),
+        ("Total Paid Search",rn("LA","San Diego","NorCal","Emerging Markets","Competitors","Commercial"), "#E6F2EB", "__r_ps__", False),
+        ("Brand",            rn("Brand"),                                "#F8FAF8", "__r_brand__",False),
+        ("PMAX",             rn("PMAX"),                                 "#F8FAF8", "__r_pmax__", False),
+        ("RLSA",             rn("RLSA"),                                 "#F8FAF8", "__r_rlsa__", False),
     ]
     if reg_n.get("Other"):
-        reg_groups.append(("Other / unassigned", rn("Other"), "#FEF2F2", "__r_other__", False))
+        reg_groups.append(("Other / unassigned", rn("Other"), "#FCE8E6", "__r_other__", False))
 
     # Build trend data for chart
     def trend(names_or_name, field):
@@ -974,16 +949,15 @@ with tab3:
             return "0" if v==0 else f"{v:,.2f}".rstrip("0").rstrip(".")
         except: return "0"
     def badge(v, avg, s="%"):
-        c = "#065f46" if v>=avg else "#991b1b"
-        b = "#d1fae5" if v>=avg else "#fee2e2"
-        return f'<span style="background:{b};color:{c};padding:1px 5px;border-radius:3px;font-size:10px;font-weight:600;">{f2(v)}{s}</span>'
+        up = v >= avg
+        return f'<span class="chip {"up" if up else "down"}">{"▲" if up else "▼"} {f2(v)}{s}</span>'
 
-    ts = "text-align:right;padding:6px 8px;border-bottom:0.5px solid #f3f4f6;font-size:12px;color:#374151;"
+    ts = "text-align:right;padding:9px 12px;border-bottom:1px solid #E2E8E4;font-size:13px;"
 
     def dr(r, bg=""):
         nm = r["name"].replace("'","\\'")
         return (f'<tr style="background:{bg};cursor:pointer;" onclick="sel(this,\'{nm}\')">'
-            f'<td style="text-align:left;padding:6px 8px;border-bottom:0.5px solid #f3f4f6;font-weight:500;font-size:12px;">{r["name"]}</td>'
+            f'<td style="text-align:left;padding:9px 12px;border-bottom:1px solid #E2E8E4;font-weight:500;font-size:13px;">{r["name"]}</td>'
             f'<td style="{ts}">{f2(r["clicks"])}</td>'
             f'<td style="{ts}">{money(r["cost"])}</td>'
             f'<td style="{ts}">{f2(r["conv"])}</td>'
@@ -1001,7 +975,7 @@ with tab3:
         k = key.replace("'","\\'")
         lb = label.replace("'","\\'")
         return (f'<tr style="background:{bg};font-weight:700;cursor:pointer;" onclick="sel(this,\'{k}\')">'
-            f'<td style="text-align:left;padding:7px 8px;font-size:12px;">{label}</td>'
+            f'<td style="text-align:left;padding:9px 12px;font-size:13px;border-bottom:1px solid #E2E8E4;">{label}</td>'
             f'<td style="{ts}">{f2(r["clicks"])}</td>'
             f'<td style="{ts}">{money(r["cost"])}</td>'
             f'<td style="{ts}">{f2(r["conv"])}</td>'
@@ -1020,43 +994,48 @@ with tab3:
         if not _ns: continue
         _lab = ("&nbsp;&nbsp;&nbsp;&nbsp;" + _l) if _i else _l
         reg_body += sr(_lab, sg(_ns), _b, _k)
-    reg_body += sr("📊 Total Google Spend", tot, "#1f2937;color:#fff", "__total__")
-    reg_html = ('<div style="display:flex;gap:6px;margin:2px 0 10px;">'
+    reg_body += sr("Total Google Spend", tot, "#0F6B3F;color:#fff", "__total__")
+    reg_html = ('<div class="seg">'
         '<button class="vb on" id="vb_c" onclick="sv(\'c\')">By Campaign</button>'
         '<button class="vb" id="vb_r" onclick="sv(\'r\')">By Region</button></div>'
         '<div id="regwrap" style="display:none;overflow-x:auto;margin-bottom:16px;"><table><thead><tr>'
-        '<th style="text-align:left;color:#fff;min-width:160px;">Region</th>'
+        '<th style="text-align:left;min-width:180px;">Region</th>'
         '<th>Clicks</th><th>Cost</th><th>Conv.</th><th>Cost/Conv</th><th>Leads</th><th>Apt</th>'
         '<th>Customers</th><th>Sales</th><th>ROI</th><th>Apt/Lead</th><th>Order/Apt</th>'
         '</tr></thead><tbody>' + reg_body + '</tbody></table></div>')
 
-    tbody = sr("📊 Total",tot,"#1f2937;color:#fff","__total__")
-    tbody += "".join(dr(r,"#fefce8" if i%5==1 else "") for i,r in enumerate(rows))
+    tbody = sr("Total",tot,"#0F6B3F;color:#fff","__total__")
+    tbody += "".join(dr(r,"#F8FAF8" if i%2==1 else "") for i,r in enumerate(rows))
     tfoot = ""
-    if pmax_n: tfoot += sr("🔵 PMax Total",pmax,"#EFF6FF","__pmax__")
-    tfoot += sr("🟢 All Search",srch,"#F0FDF4","__srch__")
-    tfoot += sr("🟡 Search without Brand",snb,"#FEFCE8","__snb__")
+    if pmax_n: tfoot += sr("PMax Total",pmax,"#F8FAF8","__pmax__")
+    tfoot += sr("All Search",srch,"#E6F2EB","__srch__")
+    tfoot += sr("Search without Brand",snb,"#F8FAF8","__snb__")
 
-    html_part1 = """
+    html_part1 = IFRAME_CSS + """
 <style>
-body{margin:0;font-family:sans-serif;}
-table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:12px;}
-thead tr{background:#111827;}
-th{padding:8px;font-size:10px;color:#9ca3af;text-transform:uppercase;text-align:right;}
-th:first-child{text-align:left;color:#fff;}
-tr.sel td{background:#dbeafe!important;}
-.cb{background:#fff;border:0.5px solid #e5e7eb;border-radius:10px;padding:14px;margin-top:12px;}
-.mt{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;}
-.mb{font-size:11px;padding:3px 9px;border-radius:6px;border:0.5px solid #e5e7eb;cursor:pointer;background:#fff;color:#6b7280;}
-.mb.on{background:#111827;color:#fff;}
-.vb{font-size:12px;padding:5px 14px;border-radius:6px;border:0.5px solid #d1d5db;cursor:pointer;background:#fff;color:#374151;}
-.vb.on{background:#111827;color:#fff;border-color:#111827;}
+body{margin:0;}
+#regwrap,#campwrap{background:#FFFFFF;border:1px solid #E2E8E4;border-radius:12px;box-shadow:0 1px 2px rgba(22,35,28,.05);}
+table{width:100%;border-collapse:separate;border-spacing:0;white-space:nowrap;font-size:13px;font-variant-numeric:tabular-nums;color:#16231C;}
+thead th{position:sticky;top:0;background:#F8FAF8;padding:10px 12px;font-size:11px;font-weight:600;color:#55655C;
+  text-transform:uppercase;letter-spacing:.05em;text-align:right;border-bottom:1px solid #E2E8E4;}
+th:first-child{text-align:left;}
+tbody tr:hover td{background:#F1F5F2;}
+tr.sel td{background:#E6F2EB!important;box-shadow:inset 0 0 0 0 #0F6B3F;}
+tr.sel td:first-child{box-shadow:inset 3px 0 0 #0F6B3F;}
+.cb{margin-top:14px;}
+.mt{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;}
+.mb{font:500 12px Inter,sans-serif;padding:5px 12px;border-radius:999px;border:1px solid #E2E8E4;cursor:pointer;background:#fff;color:#55655C;}
+.mb:hover{border-color:#0F6B3F;color:#0F6B3F;}
+.mb.on{background:#0F6B3F;color:#fff;border-color:#0F6B3F;}
+.seg{display:inline-flex;background:#E9EEEA;border-radius:8px;padding:3px;margin:2px 0 12px;}
+.vb{font:500 12px Inter,sans-serif;padding:6px 14px;border-radius:6px;border:none;cursor:pointer;background:transparent;color:#55655C;}
+.vb.on{background:#fff;color:#16231C;box-shadow:0 1px 2px rgba(22,35,28,.12);}
 </style>
 """ + reg_html + """
 <div id="campwrap" style="overflow-x:auto;">
 <table>
 <thead><tr>
-<th style="text-align:left;color:#fff;min-width:160px;">Campaign</th>
+<th style="text-align:left;min-width:180px;">Campaign</th>
 <th>Clicks</th><th>Cost</th><th>Conv.</th><th>Cost/Conv</th>
 <th>Leads</th><th>Apt</th><th>Customers</th><th>Sales</th>
 <th>ROI</th><th>Apt/Lead</th><th>Order/Apt</th>
@@ -1064,12 +1043,12 @@ tr.sel td{background:#dbeafe!important;}
 <tbody id="tb">""" + tbody + """</tbody>
 <tfoot>""" + tfoot + """</tfoot>
 </table></div>
-<div class="cb">
-<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-<b id="ctitle" style="font-size:13px;">📊 Total — Trend</b>
-<div style="font-size:11px;color:#6b7280;">
-<span style="display:inline-block;width:10px;height:3px;background:#378ADD;margin-right:4px;vertical-align:middle;"></span>This period
-<span style="display:inline-block;width:10px;height:3px;background:#B5D4F4;margin-left:8px;margin-right:4px;vertical-align:middle;border-top:2px dashed #B5D4F4;"></span>Last year
+<div class="cb panel">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+<div id="ctitle" style="font-size:14px;font-weight:600;color:#16231C;">Total — Trend</div>
+<div class="legend">
+<span><i style="background:#0F6B3F"></i>This period</span>
+<span><i style="background:#A9CDB9"></i>Same months last year</span>
 </div>
 </div>
 <div class="mt">
@@ -1082,9 +1061,9 @@ tr.sel td{background:#dbeafe!important;}
 <button class="mb" onclick="sm('sales',this)">Sales</button>
 <button class="mb" onclick="sm('roi',this)">ROI %</button>
 </div>
-<div style="position:relative;height:250px;"><canvas id="cc"></canvas></div>
+<div style="position:relative;height:260px;"><canvas id="cc"></canvas></div>
 </div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+""" + CHARTJS + """
 <script>
 var D="""
 
@@ -1093,7 +1072,7 @@ var sk='__total__',cm='clicks',ch=null;
 function sel(row,key){
   if(sk===key){sk='__total__';document.querySelectorAll('tr').forEach(function(r){r.classList.remove('sel');});}
   else{document.querySelectorAll('tr').forEach(function(r){r.classList.remove('sel');});row.classList.add('sel');sk=key;}
-  document.getElementById('ctitle').textContent=(sk==='__total__'?'📊 Total':key)+' — Trend';
+  document.getElementById('ctitle').textContent=(sk==='__total__'?'Total':key)+' — Trend';
   draw();
 }
 function sv(v){
@@ -1102,7 +1081,7 @@ function sv(v){
   document.getElementById('vb_c').classList.toggle('on',v==='c');
   document.getElementById('vb_r').classList.toggle('on',v==='r');
   sk='__total__';document.querySelectorAll('tr').forEach(function(r){r.classList.remove('sel');});
-  document.getElementById('ctitle').textContent='📊 Total — Trend';draw();
+  document.getElementById('ctitle').textContent='Total — Trend';draw();
 }
 function sm(m,btn){cm=m;document.querySelectorAll('.mb').forEach(function(b){b.classList.remove('on');});btn.classList.add('on');draw();}
 function draw(){
@@ -1110,14 +1089,14 @@ function draw(){
   var isR=cm==='roi';
   if(ch){ch.destroy();ch=null;}
   ch=new Chart(document.getElementById('cc'),{type:'line',data:{labels:D.labels,datasets:[
-    {data:t[cm]||[],borderColor:'#378ADD',backgroundColor:'rgba(55,138,221,0.08)',fill:true,tension:0.3,pointRadius:3},
-    {data:t[cm+'_ly']||[],borderColor:'#B5D4F4',backgroundColor:'rgba(181,212,244,0.08)',fill:true,tension:0.3,pointRadius:3,borderDash:[5,4]}
-  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){return isR?' '+c.parsed.y.toFixed(1)+'%':' '+c.parsed.y.toLocaleString(undefined,{maximumFractionDigits:2});}}}},scales:{x:{ticks:{font:{size:10},maxRotation:45,autoSkip:true},grid:{display:false}},y:{min:0,ticks:{font:{size:10},callback:function(v){return isR?v.toFixed(0)+'%':v.toLocaleString();}},grid:{color:'#f3f4f6'}}}}});
+    {label:'This period',data:t[cm]||[],borderColor:'#0F6B3F',backgroundColor:'rgba(15,107,63,0.08)',fill:true,tension:0.3,borderWidth:2.5,pointRadius:3,pointBackgroundColor:'#0F6B3F'},
+    {label:'Last year',data:t[cm+'_ly']||[],borderColor:'#A9CDB9',backgroundColor:'rgba(0,0,0,0)',fill:false,tension:0.3,borderWidth:2,pointRadius:2,borderDash:[5,4]}
+  ]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){return ' '+c.dataset.label+': '+(isR?c.parsed.y.toFixed(1)+'%':c.parsed.y.toLocaleString(undefined,{maximumFractionDigits:2}));}}}},scales:{x:{ticks:{maxRotation:45,autoSkip:true},grid:{display:false},border:{color:'#E2E8E4'}},y:{beginAtZero:!isR,ticks:{maxTicksLimit:6,callback:function(v){return isR?v.toFixed(0)+'%':v.toLocaleString();}},grid:{color:'#EEF2EF'},border:{display:false}}}}});
 }
 draw();
 </script>"""
 
-    st.components.v1.html(html_part1 + chart_data + html_part2, height=len(rows)*34+len(reg_groups)*34+700, scrolling=False)
+    st.components.v1.html(html_part1 + chart_data + html_part2, height=len(rows)*40+len(reg_groups)*40+760, scrolling=False)
 
 # ══════════════════════════════════════════════════════════════════════════════
 # TAB 4 — Territory Comparison (Google vs Bing split bar design)
@@ -1127,6 +1106,7 @@ with tab4:
                   "Jul":7,"Aug":8,"Sep":9,"Oct":10,"Nov":11,"Dec":12}
     MONTHS4 = list(MONTH_NUM4.keys())
 
+    section("Google vs Bing by territory", "Unique leads, appointments and sales from each channel")
     fc1, fc2, fc3, fc4 = st.columns(4)
     with fc1: t4_fm = st.selectbox("From month", MONTHS4, index=0, key="t4_fm")
     with fc2: t4_fy = st.selectbox("From year", ["2026"], index=0, key="t4_fy")
@@ -1164,16 +1144,16 @@ with tab4:
     def pct_bar4(g, b):
         t = g + b
         gw = round(g/t*100) if t else 50
-        return (f'<div style="height:5px;background:#e5e7eb;border-radius:3px;margin-top:6px;display:flex;overflow:hidden;">' +
-                f'<div style="width:{gw}%;background:#1A6BC4;height:100%;"></div>' +
-                f'<div style="width:{100-gw}%;background:#6B21A8;height:100%;"></div></div>')
+        return (f'<div style="height:5px;background:#E2E8E4;border-radius:999px;margin-top:8px;display:flex;overflow:hidden;">' +
+                f'<div style="width:{gw}%;background:#2B63B0;height:100%;"></div>' +
+                f'<div style="width:{100-gw}%;background:#E08A1E;height:100%;"></div></div>')
 
-    card_s = "background:#f9fafb;border:0.5px solid #e5e7eb;border-radius:12px;padding:14px 16px;"
-    lbl_s  = "font-size:11px;color:#6b7280;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;"
-    val_s  = "font-size:22px;font-weight:500;margin-bottom:6px;"
+    card_s = "background:#FFFFFF;border:1px solid #E2E8E4;border-radius:12px;padding:16px;box-shadow:0 1px 2px rgba(22,35,28,.05);"
+    lbl_s  = "font-size:11px;font-weight:600;color:#55655C;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;"
+    val_s  = "font-size:26px;font-weight:700;color:#16231C;margin-bottom:8px;font-variant-numeric:tabular-nums;"
     gb_s   = "display:flex;gap:8px;margin-bottom:6px;"
-    gtag_s = "font-size:12px;font-weight:700;padding:2px 8px;border-radius:3px;background:#1A6BC4;color:#fff;"
-    btag_s = "font-size:12px;font-weight:700;padding:2px 8px;border-radius:3px;background:#6B21A8;color:#fff;"
+    gtag_s = "font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:#2B63B0;color:#fff;"
+    btag_s = "font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:#E08A1E;color:#16231C;"
 
     def card4(lbl, total, gv, bv, bar_fn):
         return (f'<div style="{card_s}">' +
@@ -1196,14 +1176,14 @@ with tab4:
         gw = round(g/t*100) if t else 50
         bw = 100 - gw
         return (f'<div style="display:flex;align-items:center;gap:6px;">' +
-                f'<span style="font-size:11px;font-weight:600;color:#1A6BC4;width:30px;text-align:right;">{gw}%</span>' +
+                f'<span style="font-size:11px;font-weight:600;color:#2B63B0;width:30px;text-align:right;">{gw}%</span>' +
                 f'<div style="flex:1;display:flex;height:10px;border-radius:5px;overflow:hidden;">' +
                 f'<div style="width:50%;display:flex;justify-content:flex-end;">' +
-                f'<div style="width:{gw*2 if gw<=50 else 100}%;background:#1A6BC4;height:100%;border-radius:5px 0 0 5px;"></div></div>' +
+                f'<div style="width:{gw*2 if gw<=50 else 100}%;background:#2B63B0;height:100%;border-radius:5px 0 0 5px;"></div></div>' +
                 f'<div style="width:50%;display:flex;">' +
-                f'<div style="width:{bw*2 if bw<=50 else 100}%;background:#6B21A8;height:100%;border-radius:0 5px 5px 0;"></div></div>' +
+                f'<div style="width:{bw*2 if bw<=50 else 100}%;background:#E08A1E;height:100%;border-radius:0 5px 5px 0;"></div></div>' +
                 f'</div>' +
-                f'<span style="font-size:11px;font-weight:600;color:#6B21A8;width:30px;">{bw}%</span>' +
+                f'<span style="font-size:11px;font-weight:600;color:#9A5508;width:30px;">{bw}%</span>' +
                 f'</div>')
 
     # Build rows
@@ -1218,19 +1198,19 @@ with tab4:
         tot_gul+=gul; tot_gapt+=gapt; tot_gsales+=gs
         tot_bul+=bul; tot_bapt+=bapt; tot_bsales+=bs
 
-        td  = "padding:8px;border-bottom:0.5px solid #f3f4f6;text-align:right;font-size:13px;"
-        tdl = "padding:8px 8px 8px 12px;border-bottom:0.5px solid #f3f4f6;text-align:left;font-size:13px;font-weight:500;color:#111827;"
+        td  = "padding:9px 10px;border-bottom:1px solid #E2E8E4;text-align:right;font-size:13px;font-variant-numeric:tabular-nums;"
+        tdl = "padding:9px 10px 9px 14px;border-bottom:1px solid #E2E8E4;text-align:left;font-size:13px;font-weight:500;color:#16231C;"
         rows_html += (
             f'<tr>' +
             f'<td style="{tdl}">{reg}</td>' +
-            f'<td style="{td};color:#1A6BC4;">{gul:,}</td>' +
-            f'<td style="{td};color:#1A6BC4;">{gapt:,}</td>' +
-            f'<td style="{td};color:#1A6BC4;">{fmts4(gs)}</td>' +
-            f'<td style="{td};color:#6B21A8;">{bul:,}</td>' +
-            f'<td style="{td};color:#6B21A8;">{bapt:,}</td>' +
-            f'<td style="{td};color:#6B21A8;">{fmts4(bs)}</td>' +
-            f'<td style="padding:8px;border-bottom:0.5px solid #f3f4f6;">{split_bar(gul,bul)}</td>' +
-            f'<td style="padding:8px;border-bottom:0.5px solid #f3f4f6;">{split_bar(int(gs),int(bs))}</td>' +
+            f'<td style="{td};color:#2B63B0;">{gul:,}</td>' +
+            f'<td style="{td};color:#2B63B0;">{gapt:,}</td>' +
+            f'<td style="{td};color:#2B63B0;">{fmts4(gs)}</td>' +
+            f'<td style="{td};color:#9A5508;">{bul:,}</td>' +
+            f'<td style="{td};color:#9A5508;">{bapt:,}</td>' +
+            f'<td style="{td};color:#9A5508;">{fmts4(bs)}</td>' +
+            f'<td style="padding:8px 10px;min-width:150px;border-bottom:1px solid #E2E8E4;">{split_bar(gul,bul)}</td>' +
+            f'<td style="padding:8px 10px;min-width:150px;border-bottom:1px solid #E2E8E4;">{split_bar(int(gs),int(bs))}</td>' +
             f'<td style="{td};font-weight:500;">{gul+bul:,}</td>' +
             f'<td style="{td};font-weight:500;">{fmts4(gs+bs)}</td>' +
             f'</tr>'
@@ -1238,46 +1218,45 @@ with tab4:
 
     # Total row
     rows_html += (
-        f'<tr style="background:#111827;">' +
-        f'<td style="text-align:left;padding:8px 8px 8px 12px;font-size:13px;font-weight:500;color:#fff;">Total</td>' +
-        f'<td style="text-align:right;padding:8px;font-size:13px;color:#93C5FD;">{tot_gul:,}</td>' +
-        f'<td style="text-align:right;padding:8px;font-size:13px;color:#93C5FD;">{tot_gapt:,}</td>' +
-        f'<td style="text-align:right;padding:8px;font-size:13px;color:#93C5FD;">{fmts4(tot_gsales)}</td>' +
-        f'<td style="text-align:right;padding:8px;font-size:13px;color:#C4B5FD;">{tot_bul:,}</td>' +
-        f'<td style="text-align:right;padding:8px;font-size:13px;color:#C4B5FD;">{tot_bapt:,}</td>' +
-        f'<td style="text-align:right;padding:8px;font-size:13px;color:#C4B5FD;">{fmts4(tot_bsales)}</td>' +
+        f'<tr style="background:#E6F2EB;font-weight:700;">' +
+        f'<td style="text-align:left;padding:8px 8px 8px 12px;font-size:13px;font-weight:700;color:#0B4F2E;">Total</td>' +
+        f'<td style="text-align:right;padding:8px;font-size:13px;color:#2B63B0;font-weight:700;">{tot_gul:,}</td>' +
+        f'<td style="text-align:right;padding:8px;font-size:13px;color:#2B63B0;font-weight:700;">{tot_gapt:,}</td>' +
+        f'<td style="text-align:right;padding:8px;font-size:13px;color:#2B63B0;font-weight:700;">{fmts4(tot_gsales)}</td>' +
+        f'<td style="text-align:right;padding:8px;font-size:13px;color:#9A5508;font-weight:700;">{tot_bul:,}</td>' +
+        f'<td style="text-align:right;padding:8px;font-size:13px;color:#9A5508;font-weight:700;">{tot_bapt:,}</td>' +
+        f'<td style="text-align:right;padding:8px;font-size:13px;color:#9A5508;font-weight:700;">{fmts4(tot_bsales)}</td>' +
         f'<td colspan="2" style="padding:8px;"></td>' +
-        f'<td style="text-align:right;padding:8px;font-size:13px;color:#fff;font-weight:500;">{tot_gul+tot_bul:,}</td>' +
-        f'<td style="text-align:right;padding:8px;font-size:13px;color:#fff;font-weight:500;">{fmts4(tot_gsales+tot_bsales)}</td>' +
+        f'<td style="text-align:right;padding:8px;font-size:13px;color:#0B4F2E;font-weight:700;">{tot_gul+tot_bul:,}</td>' +
+        f'<td style="text-align:right;padding:8px;font-size:13px;color:#0B4F2E;font-weight:700;">{fmts4(tot_gsales+tot_bsales)}</td>' +
         f'</tr>'
     )
 
-    th = "padding:6px 8px;font-size:11px;color:#9ca3af;text-transform:uppercase;text-align:right;font-weight:400;"
+    th = "padding:8px 10px;font-size:11px;color:#55655C;text-transform:uppercase;letter-spacing:.05em;text-align:right;font-weight:600;"
     legend = ('<div style="display:flex;gap:12px;margin-bottom:10px;align-items:center;">' +
-              '<span style="display:flex;align-items:center;gap:5px;font-size:12px;color:#6b7280;">' +
-              '<span style="width:10px;height:10px;border-radius:2px;background:#1A6BC4;display:inline-block;"></span>Google</span>' +
-              '<span style="display:flex;align-items:center;gap:5px;font-size:12px;color:#6b7280;">' +
-              '<span style="width:10px;height:10px;border-radius:2px;background:#6B21A8;display:inline-block;"></span>Bing</span>' +
+              '<span style="display:flex;align-items:center;gap:5px;font-size:12px;color:#55655C;">' +
+              '<span style="width:10px;height:10px;border-radius:2px;background:#2B63B0;display:inline-block;"></span>Google</span>' +
+              '<span style="display:flex;align-items:center;gap:5px;font-size:12px;color:#55655C;">' +
+              '<span style="width:10px;height:10px;border-radius:2px;background:#E08A1E;display:inline-block;"></span>Bing</span>' +
               '</div>')
 
     table_html = f"""
 {legend}
-<div style="border:0.5px solid #e5e7eb;border-radius:12px;overflow:hidden;overflow-x:auto;">
+<div style="background:#fff;border:1px solid #E2E8E4;border-radius:12px;overflow:hidden;overflow-x:auto;font-family:Inter,system-ui,sans-serif;color:#16231C;">
 <table style="width:100%;border-collapse:collapse;min-width:900px;">
 <thead>
   <tr>
-    <th style="background:#111827;text-align:left;padding:6px 12px;font-size:11px;color:#fff;text-transform:uppercase;min-width:150px;">Region</th>
-    <th colspan="3" style="{th}background:#1A6BC4;color:#fff;text-align:center;">Google</th>
-    <th colspan="3" style="{th}background:#6B21A8;color:#fff;text-align:center;">Bing</th>
-    <th colspan="2" style="{th}background:#1f2937;color:#9ca3af;text-align:center;">Split</th>
-    <th colspan="2" style="{th}background:#1f2937;color:#9ca3af;text-align:center;">Total</th>
+    <th rowspan="2" style="background:#F8FAF8;text-align:left;padding:8px 14px;font-size:11px;font-weight:600;color:#55655C;text-transform:uppercase;letter-spacing:.05em;min-width:150px;border-bottom:1px solid #E2E8E4;">Region</th>
+    <th colspan="3" style="{th}background:#2B63B0;color:#fff;text-align:center;">Google</th>
+    <th colspan="3" style="{th}background:#E08A1E;color:#16231C;text-align:center;">Bing</th>
+    <th colspan="2" style="{th}background:#F8FAF8;text-align:center;">Split</th>
+    <th colspan="2" style="{th}background:#F8FAF8;text-align:center;">Total</th>
   </tr>
-  <tr style="background:#111827;">
-    <th style="padding:6px 12px;color:#fff;font-size:10px;"></th>
-    <th style="{th}color:#93C5FD;">Leads</th><th style="{th}color:#93C5FD;">Apt</th><th style="{th}color:#93C5FD;">Sales</th>
-    <th style="{th}color:#C4B5FD;">Leads</th><th style="{th}color:#C4B5FD;">Apt</th><th style="{th}color:#C4B5FD;">Sales</th>
-    <th style="{th}color:#9ca3af;text-align:center;">Leads</th><th style="{th}color:#9ca3af;text-align:center;">Sales</th>
-    <th style="{th}color:#9ca3af;">Leads</th><th style="{th}color:#9ca3af;">Sales</th>
+  <tr style="background:#F8FAF8;">
+    <th style="{th}border-bottom:1px solid #E2E8E4;">Leads</th><th style="{th}border-bottom:1px solid #E2E8E4;">Apt</th><th style="{th}border-bottom:1px solid #E2E8E4;">Sales</th>
+    <th style="{th}border-bottom:1px solid #E2E8E4;">Leads</th><th style="{th}border-bottom:1px solid #E2E8E4;">Apt</th><th style="{th}border-bottom:1px solid #E2E8E4;">Sales</th>
+    <th style="{th}border-bottom:1px solid #E2E8E4;text-align:center;">Leads</th><th style="{th}border-bottom:1px solid #E2E8E4;text-align:center;">Sales</th>
+    <th style="{th}border-bottom:1px solid #E2E8E4;">Leads</th><th style="{th}border-bottom:1px solid #E2E8E4;">Sales</th>
   </tr>
 </thead>
 <tbody>{rows_html}</tbody>
@@ -1286,4 +1265,4 @@ with tab4:
 """
 
     st.markdown(summary_html, unsafe_allow_html=True)
-    st.components.v1.html(table_html, height=len(all_regions)*42+200, scrolling=True)
+    st.components.v1.html(FONT_LINK + '<div style="font-family:Inter,system-ui,sans-serif;color:#16231C;">' + table_html + "</div>", height=len(all_regions)*42+170, scrolling=True)
