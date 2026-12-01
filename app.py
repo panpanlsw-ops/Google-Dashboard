@@ -72,20 +72,20 @@ IFRAME_CSS = FONT_LINK + f"""
   html,body{{margin:0;padding:0;background:transparent;font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;color:{T['ink']};
     -webkit-font-smoothing:antialiased;}}
   .num{{font-variant-numeric:tabular-nums;}}
-  .panel{{background:{T['surface']};border:1px solid {T['border']};border-radius:12px;padding:16px;
+  .panel{{background:{T['surface']};border:1px solid {T['border']};border-radius:12px;padding:20px 22px;
     box-shadow:0 1px 2px rgba(22,35,28,.05),0 1px 3px rgba(22,35,28,.04);}}
-  .panel-title{{font-size:11px;font-weight:600;color:{T['muted']};text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;}}
-  .legend{{display:flex;gap:14px;font-size:12px;color:{T['muted']};}}
-  .legend i{{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px;}}
-  .chip{{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap;font-variant-numeric:tabular-nums;}}
+  .panel-title{{font-size:14px;font-weight:600;color:{T['muted']};text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;}}
+  .legend{{display:flex;gap:18px;font-size:15px;color:{T['muted']};}}
+  .legend i{{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;}}
+  .chip{{display:inline-block;font-size:14px;font-weight:600;padding:3px 10px;border-radius:999px;white-space:nowrap;font-variant-numeric:tabular-nums;}}
   .chip.up{{background:{T['pos_soft']};color:{T['pos']};}}
   .chip.down{{background:{T['neg_soft']};color:{T['neg']};}}
   .chip.flat{{background:{T['sunken']};color:{T['muted']};}}
-  table.dt{{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums;}}
-  table.dt thead th{{position:sticky;top:0;background:{T['sunken']};color:{T['muted']};font-size:11px;font-weight:600;
-    text-transform:uppercase;letter-spacing:.05em;text-align:right;padding:10px 12px;border-bottom:1px solid {T['border']};}}
+  table.dt{{width:100%;border-collapse:separate;border-spacing:0;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums;}}
+  table.dt thead th{{position:sticky;top:0;background:{T['sunken']};color:{T['muted']};font-size:12.5px;font-weight:600;
+    text-transform:uppercase;letter-spacing:.05em;text-align:right;padding:12px 12px;border-bottom:1px solid {T['border']};}}
   table.dt thead th:first-child{{text-align:left;}}
-  table.dt td{{padding:9px 12px;border-bottom:1px solid {T['border']};text-align:right;color:{T['ink']};}}
+  table.dt td{{padding:12px 12px;border-bottom:1px solid {T['border']};text-align:right;color:{T['ink']};}}
   table.dt td:first-child{{text-align:left;font-weight:500;}}
   table.dt tbody tr:hover td{{background:{T['sunken']};}}
   table.dt tr.total td{{background:{T['brand_soft']};font-weight:700;color:{T['brand_strong']};border-bottom:none;}}
@@ -95,7 +95,7 @@ IFRAME_CSS = FONT_LINK + f"""
 CHARTJS = f"""<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 <script>
 Chart.defaults.font.family="'Inter',system-ui,sans-serif";
-Chart.defaults.font.size=11;
+Chart.defaults.font.size=13;
 Chart.defaults.color="{T['subtle']}";
 Chart.defaults.plugins.tooltip.backgroundColor="{T['ink']}";
 Chart.defaults.plugins.tooltip.padding=10;
@@ -124,74 +124,81 @@ st.markdown(FONT_LINK + f"""
     .stApp {{ background:{T['canvas']}; }}
     #MainMenu, footer, [data-testid="stDecoration"] {{ visibility:hidden; height:0; }}
     [data-testid="stHeader"] {{ background:transparent; }}
-    .block-container {{ padding-top:3.2rem; padding-bottom:3rem; max-width:1480px; }}
+    .block-container {{ padding:3rem 2.5rem 3rem; max-width:100%; }}
     h1, h2, h3 {{ color:{T['ink']}; letter-spacing:-0.01em; }}
     h3 {{ font-size:16px !important; font-weight:600 !important; margin:8px 0 4px !important; }}
 
     /* Header */
     .ls-header {{ display:flex; align-items:center; justify-content:space-between; gap:16px;
         background:{T['surface']}; border:1px solid {T['border']}; border-radius:12px;
-        padding:14px 20px; margin-bottom:8px; box-shadow:0 1px 2px rgba(22,35,28,.05);
+        padding:18px 28px; margin-bottom:10px; box-shadow:0 1px 2px rgba(22,35,28,.05);
         border-bottom:3px solid {T['accent']}; }}
     .ls-header .left {{ display:flex; align-items:center; gap:18px; }}
-    .ls-header img {{ height:44px; }}
-    .ls-header .divider {{ width:1px; height:36px; background:{T['border']}; }}
-    .ls-title {{ font-size:22px; font-weight:700; color:{T['ink']}; line-height:1.15; margin:0; }}
-    .ls-sub {{ font-size:12px; color:{T['muted']}; margin-top:2px; }}
-    .ls-date {{ font-size:12px; font-weight:600; color:{T['brand_strong']}; background:{T['brand_soft']};
-        padding:6px 12px; border-radius:999px; white-space:nowrap; }}
+    .ls-header img {{ height:60px; }}
+    .ls-header .divider {{ width:1px; height:48px; background:{T['border']}; }}
+    .ls-title {{ font-size:30px; font-weight:700; color:{T['ink']}; line-height:1.15; margin:0; }}
+    .ls-sub {{ font-size:15px; color:{T['muted']}; margin-top:2px; }}
+    .ls-date {{ font-size:15px; font-weight:600; color:{T['brand_strong']}; background:{T['brand_soft']};
+        padding:8px 18px; border-radius:999px; white-space:nowrap; }}
 
     /* Tabs */
     .stTabs [data-baseweb="tab-list"] {{ gap:4px; border-bottom:1px solid {T['border']}; }}
-    .stTabs [data-baseweb="tab"] {{ height:44px; padding:0 16px; font-weight:500; color:{T['muted']}; }}
-    .stTabs [aria-selected="true"] {{ color:{T['brand']} !important; font-weight:600; }}
-    .stTabs [data-baseweb="tab-highlight"] {{ background:{T['brand']}; height:3px; }}
+    .stTabs [data-baseweb="tab"] {{ height:54px; padding:0 20px; font-weight:500; color:{T['muted']}; border-bottom:3px solid transparent; }}
+    .stTabs [data-baseweb="tab"] p, .stTabs button[role="tab"] p, .stTabs button[role="tab"] div {{ font-size:17px !important; }}
+    .stTabs [aria-selected="true"] {{ color:{T['brand']} !important; font-weight:600; border-bottom:3px solid {T['brand']}; }}
+    .stTabs [data-baseweb="tab-highlight"], .stTabs [data-baseweb="tab-border"] {{ display:none; }}
+    /* newer Streamlit tab markup */
+    [data-testid="stTab"] {{ height:54px; padding:0 20px; border-bottom:3px solid transparent; }}
+    [data-testid="stTab"] p {{ font-size:17px !important; font-weight:500; color:{T['muted']}; }}
+    [data-testid="stTab"][aria-selected="true"] {{ border-bottom:3px solid {T['brand']}; }}
+    [data-testid="stTab"][aria-selected="true"] p {{ color:{T['brand']}; font-weight:600; }}
+    .stTabs .react-aria-SelectionIndicator {{ display:none; }}
 
     /* Inputs */
-    [data-baseweb="select"] > div {{ border-radius:8px; border-color:{T['border']}; background:{T['surface']}; }}
-    .stSelectbox label, .stCheckbox label p {{ font-size:12px !important; color:{T['muted']} !important; font-weight:500; }}
+    [data-baseweb="select"] > div {{ font-size:16px; border-radius:8px; border-color:{T['border']}; background:{T['surface']}; }}
+    [data-testid="stWidgetLabel"] p, .stSelectbox label p, .stCheckbox label p {{ font-size:15px !important; color:{T['muted']} !important; font-weight:500; }}
 
     /* Section heading */
-    .ls-section {{ display:flex; align-items:baseline; justify-content:space-between; margin:28px 0 12px; }}
-    .ls-section .t {{ margin:0; font-size:17px !important; font-weight:600; color:{T['ink']}; letter-spacing:-0.01em; }}
-    .ls-section span {{ font-size:12px; color:{T['subtle']}; }}
+    .ls-section {{ display:flex; align-items:baseline; justify-content:space-between; margin:20px 0 12px; }}
+    .ls-section .t {{ margin:0; font-size:22px !important; font-weight:600; color:{T['ink']}; letter-spacing:-0.01em; }}
+    .ls-section span {{ font-size:15px; color:{T['subtle']}; }}
 
     /* KPI cards */
     .metric-card {{ background:{T['surface']}; border:1px solid {T['border']}; border-radius:12px;
-        min-height:206px; padding:16px; margin-bottom:4px; display:flex; flex-direction:column;
+        min-height:282px; padding:20px 22px; margin-bottom:4px; display:flex; flex-direction:column;
         box-shadow:0 1px 2px rgba(22,35,28,.05),0 1px 3px rgba(22,35,28,.04); }}
-    .metric-label {{ font-size:11px; font-weight:600; color:{T['muted']}; text-transform:uppercase; letter-spacing:.06em; margin:0 0 6px; }}
-    .metric-value {{ font-size:28px; font-weight:700; color:{T['ink']}; margin:0; line-height:1.1; font-variant-numeric:tabular-nums; }}
-    .metric-sub {{ font-size:12px; color:{T['subtle']}; margin:4px 0 0; }}
-    .metric-delta {{ margin-top:8px; }}
-    .metric-foot {{ margin-top:auto; padding-top:10px; border-top:1px solid {T['border']}; display:flex; flex-direction:column; gap:3px; }}
-    .foot-row {{ display:flex; justify-content:space-between; gap:8px; white-space:nowrap; font-size:12px; color:{T['muted']}; font-variant-numeric:tabular-nums; }}
+    .metric-label {{ font-size:14px; font-weight:600; color:{T['muted']}; text-transform:uppercase; letter-spacing:.06em; margin:0 0 6px; }}
+    .metric-value {{ font-size:40px; font-weight:700; color:{T['ink']}; margin:0; line-height:1.1; font-variant-numeric:tabular-nums; }}
+    .metric-sub {{ font-size:15px; color:{T['subtle']}; margin:4px 0 0; }}
+    .metric-delta {{ margin-top:10px; }}
+    .metric-foot {{ margin-top:auto; padding-top:12px; border-top:1px solid {T['border']}; display:flex; flex-direction:column; gap:6px; }}
+    .foot-row {{ display:flex; justify-content:space-between; gap:8px; white-space:nowrap; font-size:15px; color:{T['muted']}; font-variant-numeric:tabular-nums; }}
     .foot-row b {{ color:{T['ink']}; font-weight:600; }}
     .foot-row.pace b {{ color:{T['brand']}; }}
-    .chip {{ display:inline-block; font-size:12px; font-weight:600; padding:2px 8px; border-radius:999px; white-space:nowrap; }}
+    .chip {{ display:inline-block; font-size:14px; font-weight:600; padding:3px 10px; border-radius:999px; white-space:nowrap; }}
     .chip.up {{ background:{T['pos_soft']}; color:{T['pos']}; }}
     .chip.down {{ background:{T['neg_soft']}; color:{T['neg']}; }}
     .chip.flat {{ background:{T['sunken']}; color:{T['muted']}; }}
-    .budget-track {{ height:6px; background:{T['brand_soft']}; border-radius:999px; overflow:hidden; margin-top:6px; }}
+    .budget-track {{ height:8px; background:{T['brand_soft']}; border-radius:999px; overflow:hidden; margin-top:6px; }}
     .budget-fill {{ height:100%; border-radius:999px; }}
 
     /* Small KPI cards (tab 2) */
-    .small-card {{ background:{T['surface']}; border:1px solid {T['border']}; border-radius:12px; padding:14px 16px;
+    .small-card {{ background:{T['surface']}; border:1px solid {T['border']}; border-radius:12px; padding:18px 22px;
         box-shadow:0 1px 2px rgba(22,35,28,.05); }}
-    .small-card .metric-value {{ font-size:24px; }}
+    .small-card .metric-value {{ font-size:34px; }}
 
     /* Alert lists */
-    .alert-card {{ background:{T['surface']}; border:1px solid {T['border']}; border-radius:12px; padding:14px 16px; margin-bottom:12px;
+    .alert-card {{ background:{T['surface']}; border:1px solid {T['border']}; border-radius:12px; padding:18px 22px; margin-bottom:12px;
         box-shadow:0 1px 2px rgba(22,35,28,.05); }}
-    .alert-head {{ display:flex; align-items:center; gap:8px; font-size:12px; font-weight:600; text-transform:uppercase;
+    .alert-head {{ display:flex; align-items:center; gap:8px; font-size:14px; font-weight:600; text-transform:uppercase;
         letter-spacing:.05em; margin-bottom:6px; }}
     .alert-head .dot {{ width:8px; height:8px; border-radius:999px; }}
-    .alert-row {{ display:flex; justify-content:space-between; align-items:center; padding:7px 0; border-top:1px solid {T['border']};
-        font-size:13px; font-variant-numeric:tabular-nums; }}
+    .alert-row {{ display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-top:1px solid {T['border']};
+        font-size:16px; font-variant-numeric:tabular-nums; }}
     .alert-row .name {{ color:{T['ink']}; font-weight:500; }}
     .alert-row .vals {{ color:{T['muted']}; display:flex; align-items:center; gap:10px; }}
     .alert-row .vals b {{ color:{T['ink']}; }}
-    .ok-note {{ background:{T['pos_soft']}; color:{T['pos']}; border-radius:12px; padding:12px 16px; font-size:13px; font-weight:500; }}
+    .ok-note {{ background:{T['pos_soft']}; color:{T['pos']}; border-radius:12px; padding:14px 20px; font-size:16px; font-weight:500; }}
 </style>
 """, unsafe_allow_html=True)
 
@@ -408,7 +415,7 @@ with tab1:
           <div class="panel-title" style="margin:0;">{title}</div>
           <span class="chip {pace_cls}">{pace_arrow} Pace {pace_pct}% of last month</span>
         </div>
-        <svg viewBox="0 0 200 118" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:250px;display:block;margin:10px auto 0;">
+        <svg viewBox="0 0 200 118" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:380px;display:block;margin:8px auto 0;">
           <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="{T['brand_soft']}" stroke-width="16" stroke-linecap="round"/>
           <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="{T['pace']}" stroke-width="16" stroke-linecap="round" stroke-dasharray="{ARC}" stroke-dashoffset="{pace_off}" opacity="0.55"/>
           <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="{T['ty']}" stroke-width="16" stroke-linecap="round" stroke-dasharray="{ARC}" stroke-dashoffset="{ty_off}"/>
@@ -418,9 +425,9 @@ with tab1:
           <text x="180" y="116" text-anchor="middle" font-size="9" fill="{T['target']}" font-family="Inter,sans-serif">{lm:,}</text>
         </svg>
         <div class="num" style="display:grid;grid-template-columns:repeat(3,1fr);margin-top:12px;padding-top:10px;border-top:1px solid {T['border']};text-align:center;">
-          <div><div style="font-size:18px;font-weight:700;color:{T['ty']};">{ty:,}</div><div style="font-size:11px;color:{T['subtle']};margin-top:2px;">This month MTD</div></div>
-          <div><div style="font-size:18px;font-weight:700;color:{T['ink']};">{pace:,}</div><div style="font-size:11px;color:{T['subtle']};margin-top:2px;">Month-end pace</div></div>
-          <div><div style="font-size:18px;font-weight:700;color:{T['target']};">{lm:,}</div><div style="font-size:11px;color:{T['subtle']};margin-top:2px;">Last month full</div></div>
+          <div><div style="font-size:28px;font-weight:700;color:{T['ty']};">{ty:,}</div><div style="font-size:14px;color:{T['subtle']};margin-top:2px;">This month MTD</div></div>
+          <div><div style="font-size:28px;font-weight:700;color:{T['ink']};">{pace:,}</div><div style="font-size:14px;color:{T['subtle']};margin-top:2px;">Month-end pace</div></div>
+          <div><div style="font-size:28px;font-weight:700;color:{T['target']};">{lm:,}</div><div style="font-size:14px;color:{T['subtle']};margin-top:2px;">Last month full</div></div>
         </div>
       </div>"""
 
@@ -435,7 +442,7 @@ with tab1:
       <span><i style="background:{T['target']}"></i>Last month full (target)</span>
     </div>
     """
-    st.components.v1.html(gauge_html, height=300, scrolling=False)
+    st.components.v1.html(gauge_html, height=395, scrolling=False)
 
     section("Campaigns vs last year MTD", "Active campaigns only, sorted by size of change")
     # ── Alert Lists: campaigns with fewer leads or appointments than LY ─────
@@ -538,7 +545,7 @@ with tab1:
         f'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">'
         f'<div class="panel-title" style="margin:0;">{title}</div>'
         f'{delta_chip(sum(ty), sum(ly)) if not money else ""}</div>'
-        f'<div style="position:relative;height:200px;"><canvas id="{cid}"></canvas></div></div>'
+        f'<div style="position:relative;height:280px;"><canvas id="{cid}"></canvas></div></div>'
         for title, cid, ty, ly, money, full in chart_specs
     )
     chart_js = _json.dumps([[cid, ty, ly, money] for _, cid, ty, ly, money, _f in chart_specs])
@@ -564,7 +571,7 @@ with tab1:
     }});
     </script>
     """
-    st.components.v1.html(chart_html, height=990, scrolling=False)
+    st.components.v1.html(chart_html, height=1480, scrolling=False)
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -690,7 +697,7 @@ with tab2:
         def share_bar(num, scale, color, label):
             w = min(int(num / scale * 100), 100) if scale else 0
             return (f'<div style="display:flex;align-items:center;gap:8px;justify-content:flex-end;">'
-                    f'<div style="width:40px;height:6px;background:{T["brand_soft"]};border-radius:999px;overflow:hidden;">'
+                    f'<div style="width:48px;height:7px;background:{T["brand_soft"]};border-radius:999px;overflow:hidden;">'
                     f'<div style="width:{w}%;height:100%;background:{color};border-radius:999px;"></div></div>'
                     f'<span style="min-width:48px;text-align:right;">{label}</span></div>')
         bar_l = share_bar(lp_num, 20, T["brand"], lp_str)
@@ -699,8 +706,8 @@ with tab2:
         # Build detail rows for this office
         detail_rows = ""
         if o["name"] in detail_data:
-            dth = f'padding:8px 12px;color:{T["muted"]};font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;text-align:right;border-bottom:1px solid {T["border"]};'
-            dtd = f'padding:7px 12px;text-align:right;font-size:12px;color:{T["ink"]};border-bottom:1px solid {T["border"]};'
+            dth = f'padding:10px 12px;color:{T["muted"]};font-size:12.5px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;text-align:right;border-bottom:1px solid {T["border"]};'
+            dtd = f'padding:10px 12px;text-align:right;font-size:14px;color:{T["ink"]};border-bottom:1px solid {T["border"]};'
             detail_rows = (f'<tr id="detail_{office_key}" style="display:none;"><td colspan="14" style="padding:0 0 0 24px;background:{T["sunken"]};">'
                            f'<table style="width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;">'
                            f'<tr><th style="{dth}text-align:left;">Campaign</th><th style="{dth}">Unique Leads</th><th style="{dth}">New Leads</th>'
@@ -736,11 +743,11 @@ with tab2:
         </tr>""" + detail_rows
 
     import json as _json
-    share_h = max(len(pie_names) * 30 + 70, 220)
+    share_h = max(len(pie_names) * 38 + 80, 260)
     tab2_html = IFRAME_CSS + f"""
     <style>
       table.dt td, table.dt thead th{{padding-left:9px;padding-right:9px;}}
-      .caret{{display:inline-block;width:14px;color:{T['subtle']};font-size:11px;}}
+      .caret{{display:inline-block;width:18px;color:{T['subtle']};font-size:13px;}}
       .tbl-wrap{{background:{T['surface']};border:1px solid {T['border']};border-radius:12px;overflow:auto;margin:12px 0 16px;
         box-shadow:0 1px 2px rgba(22,35,28,.05);}}
     </style>
@@ -759,7 +766,7 @@ with tab2:
         <td colspan="5"></td>
       </tr></tbody>
     </table></div>
-    <div style="font-size:12px;color:{T['subtle']};margin:-6px 0 16px 2px;">Click an office to see its campaigns. Green chips mark rates above the office average.</div>
+    <div style="font-size:14px;color:{T['subtle']};margin:-6px 0 16px 2px;">Click an office to see its campaigns. Green chips mark rates above the office average.</div>
     <div class="panel">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <div class="panel-title" style="margin:0;">Share of leads vs share of sales</div>
@@ -787,9 +794,9 @@ with tab2:
       options:{{indexAxis:'y',responsive:true,maintainAspectRatio:false,
         plugins:{{legend:{{display:false}},tooltip:{{callbacks:{{label:c=>' '+c.dataset.label+': '+c.parsed.x.toFixed(1)+'%'}}}}}},
         scales:{{x:{{min:0,ticks:{{callback:v=>v+'%'}},grid:{{color:'#EEF2EF'}},border:{{display:false}}}},
-                 y:{{grid:{{display:false}},ticks:{{color:'{T['ink']}',font:{{size:12}}}}}}}}}}}});
+                 y:{{grid:{{display:false}},ticks:{{color:'{T['ink']}',font:{{size:14}}}}}}}}}}}});
     </script>"""
-    st.components.v1.html(tab2_html, height=len(offices_sorted)*41 + share_h + 225, scrolling=True)
+    st.components.v1.html(tab2_html, height=len(offices_sorted)*50 + share_h + 260, scrolling=True)
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -952,12 +959,12 @@ with tab3:
         up = v >= avg
         return f'<span class="chip {"up" if up else "down"}">{"▲" if up else "▼"} {f2(v)}{s}</span>'
 
-    ts = "text-align:right;padding:9px 12px;border-bottom:1px solid #E2E8E4;font-size:13px;"
+    ts = "text-align:right;padding:12px 14px;border-bottom:1px solid #E2E8E4;font-size:15px;"
 
     def dr(r, bg=""):
         nm = r["name"].replace("'","\\'")
         return (f'<tr style="background:{bg};cursor:pointer;" onclick="sel(this,\'{nm}\')">'
-            f'<td style="text-align:left;padding:9px 12px;border-bottom:1px solid #E2E8E4;font-weight:500;font-size:13px;">{r["name"]}</td>'
+            f'<td style="text-align:left;padding:12px 14px;border-bottom:1px solid #E2E8E4;font-weight:500;font-size:15px;">{r["name"]}</td>'
             f'<td style="{ts}">{f2(r["clicks"])}</td>'
             f'<td style="{ts}">{money(r["cost"])}</td>'
             f'<td style="{ts}">{f2(r["conv"])}</td>'
@@ -975,7 +982,7 @@ with tab3:
         k = key.replace("'","\\'")
         lb = label.replace("'","\\'")
         return (f'<tr style="background:{bg};font-weight:700;cursor:pointer;" onclick="sel(this,\'{k}\')">'
-            f'<td style="text-align:left;padding:9px 12px;font-size:13px;border-bottom:1px solid #E2E8E4;">{label}</td>'
+            f'<td style="text-align:left;padding:12px 14px;font-size:15px;border-bottom:1px solid #E2E8E4;">{label}</td>'
             f'<td style="{ts}">{f2(r["clicks"])}</td>'
             f'<td style="{ts}">{money(r["cost"])}</td>'
             f'<td style="{ts}">{f2(r["conv"])}</td>'
@@ -1015,8 +1022,8 @@ with tab3:
 <style>
 body{margin:0;}
 #regwrap,#campwrap{background:#FFFFFF;border:1px solid #E2E8E4;border-radius:12px;box-shadow:0 1px 2px rgba(22,35,28,.05);}
-table{width:100%;border-collapse:separate;border-spacing:0;white-space:nowrap;font-size:13px;font-variant-numeric:tabular-nums;color:#16231C;}
-thead th{position:sticky;top:0;background:#F8FAF8;padding:10px 12px;font-size:11px;font-weight:600;color:#55655C;
+table{width:100%;border-collapse:separate;border-spacing:0;white-space:nowrap;font-size:15px;font-variant-numeric:tabular-nums;color:#16231C;}
+thead th{position:sticky;top:0;background:#F8FAF8;padding:12px 14px;font-size:12.5px;font-weight:600;color:#55655C;
   text-transform:uppercase;letter-spacing:.05em;text-align:right;border-bottom:1px solid #E2E8E4;}
 th:first-child{text-align:left;}
 tbody tr:hover td{background:#F1F5F2;}
@@ -1024,11 +1031,11 @@ tr.sel td{background:#E6F2EB!important;box-shadow:inset 0 0 0 0 #0F6B3F;}
 tr.sel td:first-child{box-shadow:inset 3px 0 0 #0F6B3F;}
 .cb{margin-top:14px;}
 .mt{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;}
-.mb{font:500 12px Inter,sans-serif;padding:5px 12px;border-radius:999px;border:1px solid #E2E8E4;cursor:pointer;background:#fff;color:#55655C;}
+.mb{font:500 14px Inter,sans-serif;padding:7px 15px;border-radius:999px;border:1px solid #E2E8E4;cursor:pointer;background:#fff;color:#55655C;}
 .mb:hover{border-color:#0F6B3F;color:#0F6B3F;}
 .mb.on{background:#0F6B3F;color:#fff;border-color:#0F6B3F;}
 .seg{display:inline-flex;background:#E9EEEA;border-radius:8px;padding:3px;margin:2px 0 12px;}
-.vb{font:500 12px Inter,sans-serif;padding:6px 14px;border-radius:6px;border:none;cursor:pointer;background:transparent;color:#55655C;}
+.vb{font:500 15px Inter,sans-serif;padding:8px 18px;border-radius:6px;border:none;cursor:pointer;background:transparent;color:#55655C;}
 .vb.on{background:#fff;color:#16231C;box-shadow:0 1px 2px rgba(22,35,28,.12);}
 </style>
 """ + reg_html + """
@@ -1045,7 +1052,7 @@ tr.sel td:first-child{box-shadow:inset 3px 0 0 #0F6B3F;}
 </table></div>
 <div class="cb panel">
 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-<div id="ctitle" style="font-size:14px;font-weight:600;color:#16231C;">Total — Trend</div>
+<div id="ctitle" style="font-size:18px;font-weight:600;color:#16231C;">Total — Trend</div>
 <div class="legend">
 <span><i style="background:#0F6B3F"></i>This period</span>
 <span><i style="background:#A9CDB9"></i>Same months last year</span>
@@ -1061,7 +1068,7 @@ tr.sel td:first-child{box-shadow:inset 3px 0 0 #0F6B3F;}
 <button class="mb" onclick="sm('sales',this)">Sales</button>
 <button class="mb" onclick="sm('roi',this)">ROI %</button>
 </div>
-<div style="position:relative;height:260px;"><canvas id="cc"></canvas></div>
+<div style="position:relative;height:340px;"><canvas id="cc"></canvas></div>
 </div>
 """ + CHARTJS + """
 <script>
@@ -1096,7 +1103,7 @@ function draw(){
 draw();
 </script>"""
 
-    st.components.v1.html(html_part1 + chart_data + html_part2, height=len(rows)*40+len(reg_groups)*40+760, scrolling=False)
+    st.components.v1.html(html_part1 + chart_data + html_part2, height=len(rows)*50+len(reg_groups)*50+900, scrolling=False)
 
 # ══════════════════════════════════════════════════════════════════════════════
 # TAB 4 — Territory Comparison (Google vs Bing split bar design)
@@ -1149,11 +1156,11 @@ with tab4:
                 f'<div style="width:{100-gw}%;background:#E08A1E;height:100%;"></div></div>')
 
     card_s = "background:#FFFFFF;border:1px solid #E2E8E4;border-radius:12px;padding:16px;box-shadow:0 1px 2px rgba(22,35,28,.05);"
-    lbl_s  = "font-size:11px;font-weight:600;color:#55655C;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;"
-    val_s  = "font-size:26px;font-weight:700;color:#16231C;margin-bottom:8px;font-variant-numeric:tabular-nums;"
+    lbl_s  = "font-size:14px;font-weight:600;color:#55655C;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;"
+    val_s  = "font-size:36px;font-weight:700;color:#16231C;margin-bottom:8px;font-variant-numeric:tabular-nums;"
     gb_s   = "display:flex;gap:8px;margin-bottom:6px;"
-    gtag_s = "font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:#2B63B0;color:#fff;"
-    btag_s = "font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:#E08A1E;color:#16231C;"
+    gtag_s = "font-size:14px;font-weight:700;padding:2px 9px;border-radius:999px;background:#2B63B0;color:#fff;"
+    btag_s = "font-size:14px;font-weight:700;padding:2px 9px;border-radius:999px;background:#E08A1E;color:#16231C;"
 
     def card4(lbl, total, gv, bv, bar_fn):
         return (f'<div style="{card_s}">' +
@@ -1176,14 +1183,14 @@ with tab4:
         gw = round(g/t*100) if t else 50
         bw = 100 - gw
         return (f'<div style="display:flex;align-items:center;gap:6px;">' +
-                f'<span style="font-size:11px;font-weight:600;color:#2B63B0;width:30px;text-align:right;">{gw}%</span>' +
+                f'<span style="font-size:13px;font-weight:600;color:#2B63B0;width:36px;text-align:right;">{gw}%</span>' +
                 f'<div style="flex:1;display:flex;height:10px;border-radius:5px;overflow:hidden;">' +
                 f'<div style="width:50%;display:flex;justify-content:flex-end;">' +
                 f'<div style="width:{gw*2 if gw<=50 else 100}%;background:#2B63B0;height:100%;border-radius:5px 0 0 5px;"></div></div>' +
                 f'<div style="width:50%;display:flex;">' +
                 f'<div style="width:{bw*2 if bw<=50 else 100}%;background:#E08A1E;height:100%;border-radius:0 5px 5px 0;"></div></div>' +
                 f'</div>' +
-                f'<span style="font-size:11px;font-weight:600;color:#9A5508;width:30px;">{bw}%</span>' +
+                f'<span style="font-size:13px;font-weight:600;color:#9A5508;width:36px;">{bw}%</span>' +
                 f'</div>')
 
     # Build rows
@@ -1198,8 +1205,8 @@ with tab4:
         tot_gul+=gul; tot_gapt+=gapt; tot_gsales+=gs
         tot_bul+=bul; tot_bapt+=bapt; tot_bsales+=bs
 
-        td  = "padding:9px 10px;border-bottom:1px solid #E2E8E4;text-align:right;font-size:13px;font-variant-numeric:tabular-nums;"
-        tdl = "padding:9px 10px 9px 14px;border-bottom:1px solid #E2E8E4;text-align:left;font-size:13px;font-weight:500;color:#16231C;"
+        td  = "padding:12px 12px;border-bottom:1px solid #E2E8E4;text-align:right;font-size:15px;font-variant-numeric:tabular-nums;"
+        tdl = "padding:12px 12px 12px 16px;border-bottom:1px solid #E2E8E4;text-align:left;font-size:15px;font-weight:500;color:#16231C;"
         rows_html += (
             f'<tr>' +
             f'<td style="{tdl}">{reg}</td>' +
@@ -1219,24 +1226,24 @@ with tab4:
     # Total row
     rows_html += (
         f'<tr style="background:#E6F2EB;font-weight:700;">' +
-        f'<td style="text-align:left;padding:8px 8px 8px 12px;font-size:13px;font-weight:700;color:#0B4F2E;">Total</td>' +
-        f'<td style="text-align:right;padding:8px;font-size:13px;color:#2B63B0;font-weight:700;">{tot_gul:,}</td>' +
-        f'<td style="text-align:right;padding:8px;font-size:13px;color:#2B63B0;font-weight:700;">{tot_gapt:,}</td>' +
-        f'<td style="text-align:right;padding:8px;font-size:13px;color:#2B63B0;font-weight:700;">{fmts4(tot_gsales)}</td>' +
-        f'<td style="text-align:right;padding:8px;font-size:13px;color:#9A5508;font-weight:700;">{tot_bul:,}</td>' +
-        f'<td style="text-align:right;padding:8px;font-size:13px;color:#9A5508;font-weight:700;">{tot_bapt:,}</td>' +
-        f'<td style="text-align:right;padding:8px;font-size:13px;color:#9A5508;font-weight:700;">{fmts4(tot_bsales)}</td>' +
+        f'<td style="text-align:left;padding:8px 8px 8px 12px;font-size:15px;font-weight:700;color:#0B4F2E;">Total</td>' +
+        f'<td style="text-align:right;padding:8px;font-size:15px;color:#2B63B0;font-weight:700;">{tot_gul:,}</td>' +
+        f'<td style="text-align:right;padding:8px;font-size:15px;color:#2B63B0;font-weight:700;">{tot_gapt:,}</td>' +
+        f'<td style="text-align:right;padding:8px;font-size:15px;color:#2B63B0;font-weight:700;">{fmts4(tot_gsales)}</td>' +
+        f'<td style="text-align:right;padding:8px;font-size:15px;color:#9A5508;font-weight:700;">{tot_bul:,}</td>' +
+        f'<td style="text-align:right;padding:8px;font-size:15px;color:#9A5508;font-weight:700;">{tot_bapt:,}</td>' +
+        f'<td style="text-align:right;padding:8px;font-size:15px;color:#9A5508;font-weight:700;">{fmts4(tot_bsales)}</td>' +
         f'<td colspan="2" style="padding:8px;"></td>' +
-        f'<td style="text-align:right;padding:8px;font-size:13px;color:#0B4F2E;font-weight:700;">{tot_gul+tot_bul:,}</td>' +
-        f'<td style="text-align:right;padding:8px;font-size:13px;color:#0B4F2E;font-weight:700;">{fmts4(tot_gsales+tot_bsales)}</td>' +
+        f'<td style="text-align:right;padding:8px;font-size:15px;color:#0B4F2E;font-weight:700;">{tot_gul+tot_bul:,}</td>' +
+        f'<td style="text-align:right;padding:8px;font-size:15px;color:#0B4F2E;font-weight:700;">{fmts4(tot_gsales+tot_bsales)}</td>' +
         f'</tr>'
     )
 
-    th = "padding:8px 10px;font-size:11px;color:#55655C;text-transform:uppercase;letter-spacing:.05em;text-align:right;font-weight:600;"
-    legend = ('<div style="display:flex;gap:12px;margin-bottom:10px;align-items:center;">' +
-              '<span style="display:flex;align-items:center;gap:5px;font-size:12px;color:#55655C;">' +
+    th = "padding:10px 12px;font-size:12.5px;color:#55655C;text-transform:uppercase;letter-spacing:.05em;text-align:right;font-weight:600;"
+    legend = ('<div style="display:flex;gap:16px;margin-bottom:10px;align-items:center;">' +
+              '<span style="display:flex;align-items:center;gap:5px;font-size:15px;color:#55655C;">' +
               '<span style="width:10px;height:10px;border-radius:2px;background:#2B63B0;display:inline-block;"></span>Google</span>' +
-              '<span style="display:flex;align-items:center;gap:5px;font-size:12px;color:#55655C;">' +
+              '<span style="display:flex;align-items:center;gap:5px;font-size:15px;color:#55655C;">' +
               '<span style="width:10px;height:10px;border-radius:2px;background:#E08A1E;display:inline-block;"></span>Bing</span>' +
               '</div>')
 
@@ -1265,4 +1272,4 @@ with tab4:
 """
 
     st.markdown(summary_html, unsafe_allow_html=True)
-    st.components.v1.html(FONT_LINK + '<div style="font-family:Inter,system-ui,sans-serif;color:#16231C;">' + table_html + "</div>", height=len(all_regions)*42+170, scrolling=True)
+    st.components.v1.html(FONT_LINK + '<div style="font-family:Inter,system-ui,sans-serif;color:#16231C;">' + table_html + "</div>", height=len(all_regions)*50+200, scrolling=True)
