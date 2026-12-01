@@ -259,10 +259,11 @@ yesterday     = today - timedelta(days=1)
 day_of_month  = yesterday.day
 days_in_month = calendar.monthrange(yesterday.year, yesterday.month)[1]
 days_left     = days_in_month - yesterday.day
-month_name    = today.strftime("%b")
-year          = today.year
+# The data runs through yesterday, so every "this month" label follows yesterday's month
+month_name    = yesterday.strftime("%b")
+year          = yesterday.year
 last_year     = year - 1
-roi_start     = today.replace(day=1)
+roi_start     = yesterday.replace(day=1)
 roi_end       = yesterday
 
 
@@ -274,9 +275,9 @@ st.markdown(
         <img src="{LOGO_SRC}" alt="LifeSource">
         <div class="divider"></div>
         <div><div class="ls-title">Google Daily Report</div>
-             <div class="ls-sub">Performance overview · data through {yesterday.strftime('%b %d')}</div></div>
+             <div class="ls-sub">Performance overview</div></div>
       </div>
-      <div class="ls-date">{today.strftime('%a, %b %d %Y')}</div>
+      <div class="ls-date">Data through {yesterday.strftime('%a, %b %d %Y')}</div>
     </div>''',
     unsafe_allow_html=True,
 )
@@ -811,8 +812,8 @@ with tab3:
     with c1: t3_fm = st.selectbox("From Month", MONTHS, index=0, key="t3fm")
     with c2: t3_fy = st.selectbox("From Year", [2025,2026], index=0, key="t3fy")
     with c3: st.markdown(f"<div style='padding-top:34px;text-align:center;color:{T['subtle']};font-size:13px;'>to</div>", unsafe_allow_html=True)
-    with c4: t3_tm = st.selectbox("To Month", MONTHS, index=MONTHS.index(today.strftime("%b")), key="t3tm")
-    with c5: t3_ty = st.selectbox("To Year", [2025,2026], index=1, key="t3ty")
+    with c4: t3_tm = st.selectbox("To Month", MONTHS, index=MONTHS.index(yesterday.strftime("%b")), key="t3tm")
+    with c5: t3_ty = st.selectbox("To Year", [2025,2026], index=[2025,2026].index(yesterday.year) if yesterday.year in (2025,2026) else 1, key="t3ty")
 
     fm_idx = MONTHS.index(t3_fm)
     tm_idx = MONTHS.index(t3_tm)
@@ -1117,7 +1118,7 @@ with tab4:
     fc1, fc2, fc3, fc4 = st.columns(4)
     with fc1: t4_fm = st.selectbox("From month", MONTHS4, index=0, key="t4_fm")
     with fc2: t4_fy = st.selectbox("From year", ["2026"], index=0, key="t4_fy")
-    with fc3: t4_tm = st.selectbox("To month", MONTHS4, index=MONTHS4.index(today.strftime("%b")), key="t4_tm")
+    with fc3: t4_tm = st.selectbox("To month", MONTHS4, index=MONTHS4.index(yesterday.strftime("%b")), key="t4_tm")
     with fc4: t4_ty = st.selectbox("To year", ["2026"], index=0, key="t4_ty")
 
     g_offices = get_regional_data(2026, MONTH_NUM4[t4_fm], 2026, MONTH_NUM4[t4_tm])
