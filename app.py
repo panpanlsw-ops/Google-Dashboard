@@ -860,7 +860,7 @@ with tab3:
     rows = []
     for c in camp_data:
         t = {f: sum(gv(c,yr,mo,f) for yr,mo in sel_months)
-             for f in ["clicks","cost","conv","leads","apt","cust","sales"]}
+             for f in ["clicks","cost","conv","leads","apt","cust","sales","ordered","refunded","gross","cancelled"]}
         if t["cost"] <= 0 and t["clicks"] <= 0 and t["leads"] <= 0:
             continue
         t["roi"] = (t["sales"]-t["cost"])/t["cost"]*100 if t["cost"]>0 else 0
@@ -878,7 +878,7 @@ with tab3:
 
     def sg(names):
         t = {f: sum(r[f] for r in rows if r["name"] in names)
-             for f in ["clicks","cost","conv","leads","apt","cust","sales"]}
+             for f in ["clicks","cost","conv","leads","apt","cust","sales","ordered","refunded","gross","cancelled"]}
         t["roi"] = (t["sales"]-t["cost"])/t["cost"]*100 if t["cost"]>0 else 0
         t["cpc"] = t["cost"]/t["conv"] if t["conv"]>0 else 0
         t["al"]  = t["apt"]/t["leads"]*100 if t["leads"]>0 else 0
@@ -952,9 +952,13 @@ with tab3:
 
     def build(names_or_name):
         d = {}
-        for f in ["clicks","cost","conv","leads","apt","cust","sales"]:
+        for f in ["clicks","cost","conv","leads","apt","cust","sales","ordered","refunded","gross","cancelled"]:
             ty, ly = trend(names_or_name, f)
             d[f] = ty; d[f+"_ly"] = ly
+        # refund rates per month (refunded leads / ordered leads, cancelled $ / gross order $)
+        for k, num, den in (('rfr','refunded','ordered'), ('rfd','cancelled','gross')):
+            d[k]        = [n/m*100 if m>0 else 0 for n,m in zip(d[num], d[den])]
+            d[k+'_ly']  = [n/m*100 if m>0 else 0 for n,m in zip(d[num+'_ly'], d[den+'_ly'])]
         d["roi"], d["roi_ly"] = roi_trend(names_or_name)
         return d
 
@@ -984,6 +988,8 @@ with tab3:
         return f'<span style="background:{b};color:{c};padding:1px 5px;border-radius:3px;font-size:10px;font-weight:600;">{f2(v)}{s}</span>'
 
     ts = "text-align:right;padding:6px 8px;border-bottom:0.5px solid #f3f4f6;font-size:12px;color:#374151;"
+    def pc(num, den):
+        return f"{num/den*100:.1f}%" if den > 0 else "—"
 
     def dr(r, bg=""):
         nm = r["name"].replace("'","\\'")
@@ -1000,6 +1006,8 @@ with tab3:
             f'<td style="{ts}">{badge(r["roi"],0)}</td>'
             f'<td style="{ts}">{badge(r["al"],avg_al)}</td>'
             f'<td style="{ts}">{badge(r["oa"],avg_oa)}</td>'
+            f'<td style="{ts}">{pc(r["refunded"],r["ordered"])}</td>'
+            f'<td style="{ts}">{pc(r["cancelled"],r["gross"])}</td>'
             f'</tr>')
 
     def sr(label, r, bg, key):
@@ -1018,6 +1026,8 @@ with tab3:
             f'<td style="{ts}">{f2(r["roi"])}%</td>'
             f'<td style="{ts}">{f2(r["al"])}%</td>'
             f'<td style="{ts}">{f2(r["oa"])}%</td>'
+            f'<td style="{ts}">{pc(r["refunded"],r["ordered"])}</td>'
+            f'<td style="{ts}">{pc(r["cancelled"],r["gross"])}</td>'
             f'</tr>')
 
     reg_body = ""
@@ -1032,7 +1042,7 @@ with tab3:
         '<div id="regwrap" style="display:none;overflow-x:auto;margin-bottom:16px;"><table><thead><tr>'
         '<th style="text-align:left;color:#fff;min-width:160px;">Region</th>'
         '<th>Clicks</th><th>Cost</th><th>Conv.</th><th>Cost/Conv</th><th>Leads</th><th>Apt</th>'
-        '<th>Customers</th><th>Sales</th><th>ROI</th><th>Apt/Lead</th><th>Order/Apt</th>'
+        '<th>Customers</th><th>Sales</th><th>ROI</th><th>Apt/Lead</th><th>Order/Apt</th><th>Refund %</th><th>$ Refund %</th>'
         '</tr></thead><tbody>' + reg_body + '</tbody></table></div>')
 
     tbody = sr("📊 Total",tot,"#1f2937;color:#fff","__total__")
@@ -1065,7 +1075,7 @@ tr.sel td{background:#dbeafe!important;}
 <th style="text-align:left;color:#fff;min-width:160px;">Campaign</th>
 <th>Clicks</th><th>Cost</th><th>Conv.</th><th>Cost/Conv</th>
 <th>Leads</th><th>Apt</th><th>Customers</th><th>Sales</th>
-<th>ROI</th><th>Apt/Lead</th><th>Order/Apt</th>
+<th>ROI</th><th>Apt/Lead</th><th>Order/Apt</th><th>Refund %</th><th>$ Refund %</th>
 </tr></thead>
 <tbody id="tb">""" + tbody + """</tbody>
 <tfoot>""" + tfoot + """</tfoot>
@@ -1087,6 +1097,8 @@ tr.sel td{background:#dbeafe!important;}
 <button class="mb" onclick="sm('cust',this)">Customers</button>
 <button class="mb" onclick="sm('sales',this)">Sales</button>
 <button class="mb" onclick="sm('roi',this)">ROI %</button>
+<button class="mb" onclick="sm('rfr',this)">Refund %</button>
+<button class="mb" onclick="sm('rfd',this)">$ Refund %</button>
 </div>
 <div style="position:relative;height:250px;"><canvas id="cc"></canvas></div>
 </div>
@@ -1113,7 +1125,7 @@ function sv(v){
 function sm(m,btn){cm=m;document.querySelectorAll('.mb').forEach(function(b){b.classList.remove('on');});btn.classList.add('on');draw();}
 function draw(){
   var t=D.trends[sk]||D.trends['__total__'];
-  var isR=cm==='roi';
+  var isR=(cm==='roi'||cm==='rfr'||cm==='rfd');
   if(ch){ch.destroy();ch=null;}
   ch=new Chart(document.getElementById('cc'),{type:'line',data:{labels:D.labels,datasets:[
     {data:t[cm]||[],borderColor:'#378ADD',backgroundColor:'rgba(55,138,221,0.08)',fill:true,tension:0.3,pointRadius:3},

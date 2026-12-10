@@ -576,9 +576,13 @@ def get_bing_regional_detail(from_year=None, from_month=None, to_year=None, to_m
 def get_campaign_data() -> list:
     df = _read_sheet("Tab3_Campaign", header_row=0).copy()
     pos_cols3 = ["campaign","year","month","clicks","cost","conv",
-                 "leads","apt","cust","sales","roi"]
+                 "leads","apt","cust","sales","roi",
+                 "ordered","refunded","gross","cancelled"]   # refund columns (added to Tab3_Campaign)
     df = df.iloc[:, :len(pos_cols3)]
     df.columns = pos_cols3[:len(df.columns)]
+    for _c in ["ordered","refunded","gross","cancelled"]:   # sheet not updated yet -> treat as 0
+        if _c not in df.columns:
+            df[_c] = 0
     df = df.dropna(subset=["campaign"])
     df["campaign"] = df["campaign"].astype(str).apply(_norm)
     df = df[~df["campaign"].str.contains("campaign|row|update", case=False, na=False)]
@@ -595,7 +599,7 @@ def get_campaign_data() -> list:
         m["roi"] = ((m["sales"] - m["cost"]) / m["cost"].where(m["cost"] > 0) * 100).fillna(0)
         return m
     df = _apply_campaign_renames(
-        df, sum_cols=["clicks","cost","conv","leads","apt","cust","sales"], finish=_finish)
+        df, sum_cols=["clicks","cost","conv","leads","apt","cust","sales","ordered","refunded","gross","cancelled"], finish=_finish)
 
     MONTH_MAP = {"Jan":0,"Feb":1,"Mar":2,"Apr":3,"May":4,"Jun":5,
                  "Jul":6,"Aug":7,"Sep":8,"Oct":9,"Nov":10,"Dec":11,
@@ -614,8 +618,8 @@ def get_campaign_data() -> list:
             mo  = str(row["month"]).strip()
             idx = MONTH_MAP.get(mo, 0)
             if yr not in trend:
-                trend[yr] = {f:[0]*12 for f in ["clicks","cost","conv","leads","apt","cust","sales","roi"]}
-            for f in ["clicks","cost","conv","leads","apt","cust","sales","roi"]:
+                trend[yr] = {f:[0]*12 for f in ["clicks","cost","conv","leads","apt","cust","sales","roi","ordered","refunded","gross","cancelled"]}
+            for f in ["clicks","cost","conv","leads","apt","cust","sales","roi","ordered","refunded","gross","cancelled"]:
                 trend[yr][f][idx] = _sv(row.get(f,0))
         result.append(dict(name=camp, trend=trend))
     return result
