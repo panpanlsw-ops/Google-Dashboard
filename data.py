@@ -368,10 +368,13 @@ def get_regional_data(from_year=None, from_month=None, to_year=None, to_month=No
         "NL Customers":"nlc","NL Sales":"nl_sales",
         "% of Total":"leads_pct","$ Sales % of Total":"sales_pct",
         "Apt/Leads":"apt_leads","Order/Apt":"order_apt","Order/Leads":"order_leads",
+        "Ordered Leads":"ordered","Refunded Leads":"refunded",
+        "Gross Order Amount":"gross","Cancelled Amount":"cancelled",   # written by step 3
     }
     df = df.rename(columns={c: header_map[c] for c in df.columns if c in header_map})
     for col in ["name","year","month","ul","nl","apt","quote","cust","sales","nlc","nl_sales",
-                "leads_pct","sales_pct","apt_leads","order_apt","order_leads"]:
+                "leads_pct","sales_pct","apt_leads","order_apt","order_leads",
+                "ordered","refunded","gross","cancelled"]:
         if col not in df.columns:
             df[col] = pd.NA
     df = df.dropna(subset=["name"])
@@ -402,9 +405,9 @@ def get_regional_data(from_year=None, from_month=None, to_year=None, to_month=No
         name = str(row["name"]).strip()
         if not name or name == "nan": continue
         if name not in offices:
-            offices[name] = {f:0.0 for f in ["ul","nl","apt","quote","cust","sales","nlc","nl_sales"]}
+            offices[name] = {f:0.0 for f in ["ul","nl","apt","quote","cust","sales","nlc","nl_sales","ordered","refunded","gross","cancelled"]}
             offices[name].update({"leads_pct":"","sales_pct":"","apt_leads":"","order_apt":"","order_leads":""})
-        for f in ["ul","nl","apt","quote","cust","sales","nlc","nl_sales"]:
+        for f in ["ul","nl","apt","quote","cust","sales","nlc","nl_sales","ordered","refunded","gross","cancelled"]:
             offices[name][f] += _sv(row.get(f,0))
         for f in ["leads_pct","sales_pct","apt_leads","order_apt","order_leads"]:
             v = str(row.get(f,"")).strip()
@@ -436,6 +439,10 @@ def get_regional_data(from_year=None, from_month=None, to_year=None, to_month=No
             sales=sales, nlc=int(d["nlc"]), nl_sales=d["nl_sales"],
             leads_pct=lp, sales_pct=sp,
             apt_leads=al, order_apt=oa, order_leads=ol,
+            ordered=int(d["ordered"]), refunded=int(d["refunded"]),
+            gross=d["gross"], cancelled=d["cancelled"],
+            refund_rate=(f'{d["refunded"]/d["ordered"]*100:.1f}%' if d["ordered"] else "—"),
+            dollar_refund_rate=(f'{d["cancelled"]/d["gross"]*100:.1f}%' if d["gross"] else "—"),
         ))
     return result
 

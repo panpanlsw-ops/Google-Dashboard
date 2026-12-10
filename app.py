@@ -596,6 +596,10 @@ with tab2:
     total_sales = sum(o["sales"] for o in offices)
     total_nlc   = sum(o["nlc"]   for o in offices)
     total_nls   = sum(o["nl_sales"] for o in offices)
+    _tord = sum(o.get("ordered",0) for o in offices); _tref = sum(o.get("refunded",0) for o in offices)
+    _tgro = sum(o.get("gross",0) for o in offices);   _tcan = sum(o.get("cancelled",0) for o in offices)
+    total_rr = f"{_tref/_tord*100:.1f}%" if _tord else "—"
+    total_dr = f"{_tcan/_tgro*100:.1f}%" if _tgro else "—"
 
     r1, r2, r3, r4, r5 = st.columns(5)
     tab2_kpi_style = "style='min-height:80px !important;'"
@@ -709,7 +713,7 @@ with tab2:
         # Build detail rows for this office
         detail_rows = ""
         if o["name"] in detail_data:
-            detail_rows = f'<tr id="detail_{office_key}" style="display:none;"><td colspan="14" style="padding:0;"><table style="width:100%;border-collapse:collapse;background:#f8fafc;font-size:11px;">'
+            detail_rows = f'<tr id="detail_{office_key}" style="display:none;"><td colspan="16" style="padding:0;"><table style="width:100%;border-collapse:collapse;background:#f8fafc;font-size:11px;">'
             detail_rows += '<tr style="background:#e2e8f0;"><th style="text-align:left;padding:8px 16px;color:#475569;font-size:13px;">Campaign</th><th style="text-align:right;padding:8px 10px;color:#475569;font-size:13px;">Unique Leads</th><th style="text-align:right;padding:8px 10px;color:#475569;font-size:13px;">New Leads</th><th style="text-align:right;padding:8px 10px;color:#475569;font-size:13px;">Apt</th><th style="text-align:right;padding:8px 10px;color:#475569;font-size:13px;">Quote</th><th style="text-align:right;padding:8px 10px;color:#475569;font-size:13px;">Customers</th><th style="text-align:right;padding:8px 10px;color:#475569;font-size:13px;">Sales</th></tr>'
             sorted_detail = sorted(detail_data[o["name"]], key=lambda x: (-x["ul"], -x["sales"]))
             for d in sorted_detail:
@@ -744,6 +748,8 @@ with tab2:
           <td style="text-align:right;padding:7px 10px;border-bottom:0.5px solid #f3f4f6;">{al_badge}</td>
           <td style="{td}">{oa_str}</td>
           <td style="text-align:right;padding:7px 10px;border-bottom:0.5px solid #f3f4f6;">{ol_badge}</td>
+          <td style="{td}">{o.get("refund_rate","—")}</td>
+          <td style="{td}">{o.get("dollar_refund_rate","—")}</td>
         </tr>""" + detail_rows
 
     th = "padding:10px 12px;font-size:12px;font-weight:500;letter-spacing:0.04em;text-transform:uppercase;white-space:nowrap;"
@@ -771,6 +777,8 @@ with tab2:
         <th style="{th}text-align:right;color:#9ca3af;">Apt/Leads</th>
         <th style="{th}text-align:right;color:#9ca3af;">Order/Apt</th>
         <th style="{th}text-align:right;color:#9ca3af;">Order/Leads</th>
+        <th style="{th}text-align:right;color:#9ca3af;">Refund %</th>
+        <th style="{th}text-align:right;color:#9ca3af;">$ Refund %</th>
       </tr></thead>
       <tbody>{rows_html}</tbody>
       <tfoot><tr style="background:#f8f9fa;font-weight:600;border-top:0.5px solid #e5e7eb;">
@@ -784,6 +792,8 @@ with tab2:
         <td style="padding:10px 12px;text-align:right;color:#111827;font-size:14px;font-weight:700;">{total_nlc}</td>
         <td style="padding:10px 12px;text-align:right;color:#111827;font-size:14px;font-weight:700;">{money(total_nls)}</td>
         <td colspan="5"></td>
+        <td style="padding:10px 12px;text-align:right;color:#111827;font-size:14px;font-weight:700;">{total_rr}</td>
+        <td style="padding:10px 12px;text-align:right;color:#111827;font-size:14px;font-weight:700;">{total_dr}</td>
       </tr></tfoot>
     </table></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
@@ -955,10 +965,11 @@ with tab3:
         for f in ["clicks","cost","conv","leads","apt","cust","sales","ordered","refunded","gross","cancelled"]:
             ty, ly = trend(names_or_name, f)
             d[f] = ty; d[f+"_ly"] = ly
-        # refund rates per month (refunded leads / ordered leads, cancelled $ / gross order $)
-        for k, num, den in (('rfr','refunded','ordered'), ('rfd','cancelled','gross')):
-            d[k]        = [n/m*100 if m>0 else 0 for n,m in zip(d[num], d[den])]
-            d[k+'_ly']  = [n/m*100 if m>0 else 0 for n,m in zip(d[num+'_ly'], d[den+'_ly'])]
+        # monthly rates, recalculated from the summed counts (never averaged)
+        for k, num, den in (("cr","conv","clicks"), ("lc","leads","conv"), ("al","apt","leads"), ("oa","cust","apt"),
+                            ("cl","cust","leads"), ("rfr","refunded","ordered"), ("rfd","cancelled","gross")):
+            d[k]       = [n/m*100 if m>0 else 0 for n,m in zip(d[num], d[den])]
+            d[k+"_ly"] = [n/m*100 if m>0 else 0 for n,m in zip(d[num+"_ly"], d[den+"_ly"])]
         d["roi"], d["roi_ly"] = roi_trend(names_or_name)
         return d
 
@@ -1089,6 +1100,10 @@ tr.sel td{background:#dbeafe!important;}
 </div>
 </div>
 <div class="mt">
+<button class="vb on" id="gb_t" onclick="sg2('t')">Totals</button>
+<button class="vb" id="gb_r" onclick="sg2('r')">Rates</button>
+</div>
+<div class="mt" id="mt_t">
 <button class="mb on" onclick="sm('clicks',this)">Clicks</button>
 <button class="mb" onclick="sm('cost',this)">Cost</button>
 <button class="mb" onclick="sm('conv',this)">Conversions</button>
@@ -1097,8 +1112,15 @@ tr.sel td{background:#dbeafe!important;}
 <button class="mb" onclick="sm('cust',this)">Customers</button>
 <button class="mb" onclick="sm('sales',this)">Sales</button>
 <button class="mb" onclick="sm('roi',this)">ROI %</button>
-<button class="mb" onclick="sm('rfr',this)">Refund %</button>
-<button class="mb" onclick="sm('rfd',this)">$ Refund %</button>
+</div>
+<div class="mt" id="mt_r" style="display:none;">
+<button class="mb on" onclick="sm('cr',this)">Conversions / Clicks</button>
+<button class="mb" onclick="sm('lc',this)">Leads / Conversions</button>
+<button class="mb" onclick="sm('al',this)">APT / Leads</button>
+<button class="mb" onclick="sm('oa',this)">Customers / APT</button>
+<button class="mb" onclick="sm('cl',this)">Customers / Leads</button>
+<button class="mb" onclick="sm('rfr',this)">Refund Rate</button>
+<button class="mb" onclick="sm('rfd',this)">$ Refund Rate</button>
 </div>
 <div style="position:relative;height:250px;"><canvas id="cc"></canvas></div>
 </div>
@@ -1122,15 +1144,23 @@ function sv(v){
   sk='__total__';document.querySelectorAll('tr').forEach(function(r){r.classList.remove('sel');});
   document.getElementById('ctitle').textContent='📊 Total — Trend';draw();
 }
-function sm(m,btn){cm=m;document.querySelectorAll('.mb').forEach(function(b){b.classList.remove('on');});btn.classList.add('on');draw();}
+function sm(m,btn){cm=m;btn.parentNode.querySelectorAll('.mb').forEach(function(b){b.classList.remove('on');});btn.classList.add('on');draw();}
+function sg2(g){
+  document.getElementById('mt_t').style.display=(g==='t'?'flex':'none');
+  document.getElementById('mt_r').style.display=(g==='r'?'flex':'none');
+  document.getElementById('gb_t').classList.toggle('on',g==='t');document.getElementById('gb_r').classList.toggle('on',g==='r');
+  var box=document.getElementById(g==='t'?'mt_t':'mt_r');var first=box.querySelector('.mb');
+  box.querySelectorAll('.mb').forEach(function(b){b.classList.remove('on');});first.classList.add('on');
+  cm=(g==='t'?'clicks':'cr');draw();
+}
 function draw(){
   var t=D.trends[sk]||D.trends['__total__'];
-  var isR=(cm==='roi'||cm==='rfr'||cm==='rfd');
+  var isR=['roi','cr','lc','al','oa','cl','rfr','rfd'].indexOf(cm)>=0;
   if(ch){ch.destroy();ch=null;}
   ch=new Chart(document.getElementById('cc'),{type:'line',data:{labels:D.labels,datasets:[
     {data:t[cm]||[],borderColor:'#378ADD',backgroundColor:'rgba(55,138,221,0.08)',fill:true,tension:0.3,pointRadius:3},
     {data:t[cm+'_ly']||[],borderColor:'#B5D4F4',backgroundColor:'rgba(181,212,244,0.08)',fill:true,tension:0.3,pointRadius:3,borderDash:[5,4]}
-  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){return isR?' '+c.parsed.y.toFixed(1)+'%':' '+c.parsed.y.toLocaleString(undefined,{maximumFractionDigits:2});}}}},scales:{x:{ticks:{font:{size:10},maxRotation:45,autoSkip:true},grid:{display:false}},y:{min:0,ticks:{font:{size:10},callback:function(v){return isR?v.toFixed(0)+'%':v.toLocaleString();}},grid:{color:'#f3f4f6'}}}}});
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){return isR?' '+c.parsed.y.toFixed(cm==='cr'?2:1)+'%':' '+c.parsed.y.toLocaleString(undefined,{maximumFractionDigits:2});}}}},scales:{x:{ticks:{font:{size:10},maxRotation:45,autoSkip:true},grid:{display:false}},y:{min:0,ticks:{font:{size:10},callback:function(v){return isR?(v<10?v.toFixed(1):v.toFixed(0))+'%':v.toLocaleString();}},grid:{color:'#f3f4f6'}}}}});
 }
 draw();
 </script>"""
@@ -1178,6 +1208,10 @@ with tab4:
     g_apt=sum(o["apt"] for o in g_offices); b_apt=sum(o["apt"] for o in b_offices)
     g_cust=sum(o["cust"] for o in g_offices); b_cust=sum(o["cust"] for o in b_offices)
     g_sales=sum(o["sales"] for o in g_offices); b_sales=sum(o["sales"] for o in b_offices)
+    _o4=sum(o.get('ordered',0) for o in g_offices); _r4=sum(o.get('refunded',0) for o in g_offices)
+    _g4=sum(o.get('gross',0) for o in g_offices);   _c4=sum(o.get('cancelled',0) for o in g_offices)
+    g_rr_tot = f'{_r4/_o4*100:.1f}%' if _o4 else '—'
+    g_dr_tot = f'{_c4/_g4*100:.1f}%' if _g4 else '—'
 
     def pct_bar4(g, b):
         t = g + b
@@ -1244,6 +1278,8 @@ with tab4:
             f'<td style="{td};color:#1A6BC4;">{gul:,}</td>' +
             f'<td style="{td};color:#1A6BC4;">{gapt:,}</td>' +
             f'<td style="{td};color:#1A6BC4;">{fmts4(gs)}</td>' +
+            f'<td style="{td};color:#1A6BC4;">{g.get("refund_rate","—")}</td>' +
+            f'<td style="{td};color:#1A6BC4;">{g.get("dollar_refund_rate","—")}</td>' +
             f'<td style="{td};color:#6B21A8;">{bul:,}</td>' +
             f'<td style="{td};color:#6B21A8;">{bapt:,}</td>' +
             f'<td style="{td};color:#6B21A8;">{fmts4(bs)}</td>' +
@@ -1261,6 +1297,8 @@ with tab4:
         f'<td style="text-align:right;padding:8px;font-size:13px;color:#93C5FD;">{tot_gul:,}</td>' +
         f'<td style="text-align:right;padding:8px;font-size:13px;color:#93C5FD;">{tot_gapt:,}</td>' +
         f'<td style="text-align:right;padding:8px;font-size:13px;color:#93C5FD;">{fmts4(tot_gsales)}</td>' +
+        f'<td style="text-align:right;padding:8px;font-size:13px;color:#93C5FD;">{g_rr_tot}</td>' +
+        f'<td style="text-align:right;padding:8px;font-size:13px;color:#93C5FD;">{g_dr_tot}</td>' +
         f'<td style="text-align:right;padding:8px;font-size:13px;color:#C4B5FD;">{tot_bul:,}</td>' +
         f'<td style="text-align:right;padding:8px;font-size:13px;color:#C4B5FD;">{tot_bapt:,}</td>' +
         f'<td style="text-align:right;padding:8px;font-size:13px;color:#C4B5FD;">{fmts4(tot_bsales)}</td>' +
@@ -1281,18 +1319,18 @@ with tab4:
     table_html = f"""
 {legend}
 <div style="border:0.5px solid #e5e7eb;border-radius:12px;overflow:hidden;overflow-x:auto;">
-<table style="width:100%;border-collapse:collapse;min-width:900px;">
+<table style="width:100%;border-collapse:collapse;min-width:1050px;">
 <thead>
   <tr>
     <th style="background:#111827;text-align:left;padding:6px 12px;font-size:11px;color:#fff;text-transform:uppercase;min-width:150px;">Region</th>
-    <th colspan="3" style="{th}background:#1A6BC4;color:#fff;text-align:center;">Google</th>
+    <th colspan="5" style="{th}background:#1A6BC4;color:#fff;text-align:center;">Google</th>
     <th colspan="3" style="{th}background:#6B21A8;color:#fff;text-align:center;">Bing</th>
     <th colspan="2" style="{th}background:#1f2937;color:#9ca3af;text-align:center;">Split</th>
     <th colspan="2" style="{th}background:#1f2937;color:#9ca3af;text-align:center;">Total</th>
   </tr>
   <tr style="background:#111827;">
     <th style="padding:6px 12px;color:#fff;font-size:10px;"></th>
-    <th style="{th}color:#93C5FD;">Leads</th><th style="{th}color:#93C5FD;">Apt</th><th style="{th}color:#93C5FD;">Sales</th>
+    <th style="{th}color:#93C5FD;">Leads</th><th style="{th}color:#93C5FD;">Apt</th><th style="{th}color:#93C5FD;">Sales</th><th style="{th}color:#93C5FD;">Refund %</th><th style="{th}color:#93C5FD;">$ Refund %</th>
     <th style="{th}color:#C4B5FD;">Leads</th><th style="{th}color:#C4B5FD;">Apt</th><th style="{th}color:#C4B5FD;">Sales</th>
     <th style="{th}color:#9ca3af;text-align:center;">Leads</th><th style="{th}color:#9ca3af;text-align:center;">Sales</th>
     <th style="{th}color:#9ca3af;">Leads</th><th style="{th}color:#9ca3af;">Sales</th>
