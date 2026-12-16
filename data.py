@@ -585,8 +585,17 @@ def get_campaign_data() -> list:
     pos_cols3 = ["campaign","year","month","clicks","cost","conv",
                  "leads","apt","cust","sales","roi",
                  "ordered","refunded","gross","cancelled"]   # refund columns (added to Tab3_Campaign)
-    df = df.iloc[:, :len(pos_cols3)]
-    df.columns = pos_cols3[:len(df.columns)]
+    # Read Tab3_Campaign by HEADER NAME (the sheet gets extra columns such as web_leads / call_leads,
+    # so positions can shift). Falls back to the old fixed positions if the headers are not found.
+    _by_name = {"Campaign":"campaign","year":"year","month":"month","Clicks":"clicks","Cost":"cost",
+                "Conversions":"conv","unique_leads":"leads","apt":"apt","customers":"cust",
+                "sales_amount":"sales","ROI":"roi","ordered_leads":"ordered","refunded_leads":"refunded",
+                "gross_order_amount":"gross","cancelled_amount":"cancelled"}
+    if "Campaign" in df.columns and "Clicks" in df.columns:
+        df = df[[c for c in df.columns if c in _by_name]].rename(columns=_by_name)
+    else:
+        df = df.iloc[:, :len(pos_cols3)]
+        df.columns = pos_cols3[:len(df.columns)]
     for _c in ["ordered","refunded","gross","cancelled"]:   # sheet not updated yet -> treat as 0
         if _c not in df.columns:
             df[_c] = 0
